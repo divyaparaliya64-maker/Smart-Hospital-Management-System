@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Admin Appointments | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "admin/_sidebar.html" %}
+    <div class="dashboard-content">
+      <h3 class="fw-bold mb-3">All Hospital Appointments</h3>
+
+      <form method="GET" class="shms-card p-3 mb-4 row g-2 align-items-end small">
+        <div class="col-md-2"><label class="form-label">Date</label><input type="date" name="date" value="{{ filters.date }}" class="form-control form-control-sm"></div>
+        <div class="col-md-3">
+          <label class="form-label">Doctor</label>
+          <select name="doctor_id" class="form-select form-select-sm">
+            <option value="">All Doctors</option>
+            {% for d in doctors %}<option value="{{ d.id }}" {% if filters.doctor_id == d.id %}selected{% endif %}>Dr. {{ d.user.full_name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Department</label>
+          <select name="department_id" class="form-select form-select-sm">
+            <option value="">All Departments</option>
+            {% for dept in departments %}<option value="{{ dept.id }}" {% if filters.department_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Status</label>
+          <select name="status" class="form-select form-select-sm">
+            <option value="">All</option>
+            {% for st in ['pending','confirmed','in_progress','completed','cancelled','rejected'] %}
+              <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st|title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+          <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+          <a href="{{ url_for('admin.appointments') }}" class="btn btn-outline-secondary btn-sm">Clear</a>
+        </div>
+      </form>
+
+      <div class="shms-card p-3">
+        <div class="table-responsive">
+          <table class="table table-sm align-middle small mb-0">
+            <thead><tr><th>ID / Token</th><th>Patient</th><th>Doctor</th><th>Date &amp; Time</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              {% for a in appointments %}
+                <tr>
+                  <td><strong>{{ a.appointment_uid }}</strong><br><span class="badge bg-light text-dark border">Token #{{ a.token_number }}</span></td>
+                  <td>{{ a.patient.user.full_name }}</td>
+                  <td>Dr. {{ a.doctor.user.full_name }}<br><span class="text-muted">{{ a.department.name }}</span></td>
+                  <td>{{ a.appointment_date.strftime('%d %b %Y') }}<br>{{ a.appointment_time.strftime('%I:%M %p') }}</td>
+                  <td><span class="badge bg-info text-dark">{{ a.status|upper }}</span></td>
+                  <td>
+                    {% if a.status in ('pending','confirmed','in_progress') %}
+                      <form method="POST" class="d-flex gap-1 flex-wrap">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="appointment_id" value="{{ a.id }}">
+                        <button name="action" value="approve" class="btn btn-outline-success btn-sm">Approve</button>
+                        <button name="action" value="complete" class="btn btn-success btn-sm">Complete</button>
+                        <button name="action" value="cancel" class="btn btn-outline-danger btn-sm">Cancel</button>
+                      </form>
+                    {% else %}
+                      <span class="text-muted">Closed</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No appointments found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}
+  {% if login_mode == 'doctor' %}Doctor Login{% elif login_mode == 'admin' %}Admin Login{% else %}Patient Login{% endif %} | {{ hospital_name }}
+{% endblock %}
+{% block content %}
+<div class="container" style="max-width: 480px;">
+  <div class="shms-card p-4 p-md-5">
+    <div class="d-flex justify-content-center gap-2 mb-4">
+      <a href="{{ url_for('auth.login') }}" class="btn btn-sm {% if login_mode == 'patient' %}btn-primary{% else %}btn-outline-primary{% endif %}">Patient</a>
+      <a href="{{ url_for('auth.doctor_login') }}" class="btn btn-sm {% if login_mode == 'doctor' %}btn-success{% else %}btn-outline-success{% endif %}">Doctor</a>
+      <a href="{{ url_for('auth.admin_login') }}" class="btn btn-sm {% if login_mode == 'admin' %}btn-dark{% else %}btn-outline-dark{% endif %}">Admin</a>
+    </div>
+
+    <div class="text-center mb-4">
+      {% if login_mode == 'doctor' %}
+        <div class="fs-1 text-success"><i class="bi bi-heart-pulse"></i></div>
+        <h3 class="fw-bold">Doctor Portal Login</h3>
+        <p class="text-muted small">Authorized medical staff &amp; schedule portal</p>
+      {% elif login_mode == 'admin' %}
+        <div class="fs-1 text-dark"><i class="bi bi-shield-lock"></i></div>
+        <h3 class="fw-bold">Hospital Admin Login</h3>
+        <p class="text-muted small">Hospital management &amp; RBAC console</p>
+      {% else %}
+        <div class="fs-1 text-primary"><i class="bi bi-person-circle"></i></div>
+        <h3 class="fw-bold">Patient Login</h3>
+        <p class="text-muted small">Access appointments, token queue &amp; records</p>
+      {% endif %}
+    </div>
+
+    <form method="POST" class="row g-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-12">
+        <label class="form-label fw-semibold">Email Address</label>
+        <input type="email" name="email" class="form-control" placeholder="name@example.com" required>
+      </div>
+      <div class="col-12">
+        <label class="form-label fw-semibold">Password</label>
+        <input type="password" name="password" class="form-control" required>
+      </div>
+      <div class="col-12">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="remember" id="remMe">
+          <label class="form-check-label small" for="remMe">Keep me signed in</label>
+        </div>
+      </div>
+      <div class="col-12 d-grid">
+        <button type="submit" class="btn {% if login_mode == 'doctor' %}btn-success{% elif login_mode == 'admin' %}btn-dark{% else %}btn-primary{% endif %} py-2 fw-semibold">
+          Sign In
+        </button>
+      </div>
+    </form>
+
+    {% if login_mode == 'patient' %}
+      <div class="text-center mt-4 small">
+        New patient? <a href="{{ url_for('auth.register') }}" class="fw-semibold">Create your account</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

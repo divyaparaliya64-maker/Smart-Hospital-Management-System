@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Restricted Emergency Profile | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container" style="max-width: 780px;">
+  <div class="shms-card p-4">
+    <div class="alert alert-warning small">
+      <i class="bi bi-shield-lock-fill me-1"></i> Confidential Patient Emergency Profile &mdash; Access logged in Hospital Audit Logs.
+    </div>
+    <h4 class="fw-bold mb-3">{{ patient.user.full_name }} ({{ patient.patient_code }})</h4>
+    <div class="row g-3 small">
+      <div class="col-md-4"><strong>Age:</strong> {{ patient.age }}</div>
+      <div class="col-md-4"><strong>Blood Group:</strong> <span class="badge bg-danger">{{ patient.blood_group }}</span></div>
+      <div class="col-md-4"><strong>Mobile:</strong> {{ patient.user.phone }}</div>
+      <div class="col-md-6"><strong>Emergency Contact:</strong> {{ patient.emergency_contact_name or 'N/A' }} ({{ patient.emergency_contact_phone }})</div>
+      <div class="col-md-6"><strong>Address:</strong> {{ patient.address }}</div>
+      <div class="col-12"><hr class="my-1"></div>
+      <div class="col-md-6"><strong>Known Allergies:</strong><br>{{ patient.allergies or 'None recorded' }}</div>
+      <div class="col-md-6"><strong>Existing Medical Conditions:</strong><br>{{ patient.existing_conditions or 'None recorded' }}</div>
+      <div class="col-md-6"><strong>Current Medications:</strong><br>{{ patient.current_medications or 'None recorded' }}</div>
+      <div class="col-md-6"><strong>Critical Medical Notes:</strong><br>{{ patient.emergency_notes or 'None recorded' }}</div>
+    </div>
+    <div class="mt-4">
+      <a href="{{ url_for('emergency.dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Emergency Dashboard</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

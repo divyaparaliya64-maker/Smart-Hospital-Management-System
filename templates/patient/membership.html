@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Membership Plan | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "patient/_sidebar.html" %}
+    <div class="dashboard-content">
+      <h3 class="fw-bold mb-1">Hospital Membership Plans</h3>
+      <p class="text-muted small mb-4">Emergency care and essential medical records are ALWAYS free and unrestricted for every patient.</p>
+
+      <div class="row g-4 mb-4">
+        <div class="col-md-6">
+          <div class="shms-card p-4 h-100 {% if patient.membership_tier == 'free' %}border-primary{% endif %}">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h4 class="fw-bold mb-0">Free Plan</h4>
+              <span class="fs-5 fw-bold">&#8377;0 / mo</span>
+            </div>
+            <ul class="small text-muted d-grid gap-2 my-3">
+              <li>Normal appointment booking</li>
+              <li>Doctor search &amp; basic schedule viewing</li>
+              <li>In-app notifications &amp; 10-min reminders</li>
+              <li>Personal dashboard &amp; 24/7 Emergency Access</li>
+            </ul>
+            <form method="POST">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="plan_name" value="free">
+              <button type="submit" class="btn btn-outline-primary w-100" {% if patient.membership_tier == 'free' %}disabled{% endif %}>
+                {% if patient.membership_tier == 'free' %}Current Active Plan{% else %}Switch to Free{% endif %}
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <div class="shms-card p-4 h-100 {% if patient.membership_tier == 'premium' %}border-warning{% endif %}">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h4 class="fw-bold text-primary mb-0">Premium Plan</h4>
+              <span class="fs-5 fw-bold">&#8377;499 / mo</span>
+            </div>
+            <ul class="small text-muted d-grid gap-2 my-3">
+              <li>Priority booking badge &amp; convenience</li>
+              <li>First-priority Early Slot Alerts when cancellations occur</li>
+              <li>Advanced notifications &amp; appointment insights</li>
+              <li>Full emergency &amp; medical history access</li>
+            </ul>
+            <form method="POST">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="plan_name" value="premium">
+              <button type="submit" class="btn btn-primary w-100" {% if patient.membership_tier == 'premium' %}disabled{% endif %}>
+                {% if patient.membership_tier == 'premium' %}Current Active Plan{% else %}Activate Premium (Demo){% endif %}
+              </button>
+            </form>
+            {% if not payment_gateway_enabled %}
+              <div class="text-muted mt-2" style="font-size:0.75rem;">Uses demo subscription workflow (no live payment gateway connected).</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="shms-card p-4">
+        <h5 class="fw-bold mb-3">Subscription History</h5>
+        <div class="table-responsive">
+          <table class="table table-sm small mb-0">
+            <thead><tr><th>Plan</th><th>Fee</th><th>Status</th><th>Reference</th><th>Started</th></tr></thead>
+            <tbody>
+              {% for s in history %}
+                <tr>
+                  <td>{{ s.plan_name|title }}</td>
+                  <td>&#8377;{{ "%.0f"|format(s.monthly_fee) }}</td>
+                  <td><span class="badge bg-secondary">{{ s.status|title }}</span></td>
+                  <td>{{ s.payment_reference or 'Free Tier' }}</td>
+                  <td>{{ s.started_at.strftime('%d %b %Y') }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

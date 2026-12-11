@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Doctor Management | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "admin/_sidebar.html" %}
+    <div class="dashboard-content">
+      <h3 class="fw-bold mb-3">Doctor Management &amp; Delegated Permissions</h3>
+
+      <div class="shms-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Add New Doctor</h5>
+        <form method="POST" class="row g-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="add_doctor">
+          <div class="col-md-4"><input type="text" name="full_name" class="form-control form-control-sm" placeholder="Full Name *" required></div>
+          <div class="col-md-4"><input type="email" name="email" class="form-control form-control-sm" placeholder="Email *" required></div>
+          <div class="col-md-4"><input type="text" name="phone" class="form-control form-control-sm" placeholder="Phone *" required></div>
+          <div class="col-md-3">
+            <select name="department_id" class="form-select form-select-sm" required>
+              <option value="">Department *</option>
+              {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3"><input type="text" name="specialization" class="form-control form-control-sm" placeholder="Specialization *" required></div>
+          <div class="col-md-3"><input type="text" name="qualification" class="form-control form-control-sm" placeholder="Qualification *" required></div>
+          <div class="col-md-3"><input type="password" name="password" class="form-control form-control-sm" placeholder="Initial Password *" required></div>
+          <div class="col-md-2"><input type="number" name="experience_years" class="form-control form-control-sm" placeholder="Exp (yrs)" value="5"></div>
+          <div class="col-md-2"><input type="number" name="consultation_fee" class="form-control form-control-sm" placeholder="Fee" value="500"></div>
+          <div class="col-md-2"><input type="text" name="room_number" class="form-control form-control-sm" placeholder="Room" value="OPD-1"></div>
+          <div class="col-md-6 small d-flex flex-wrap gap-2 align-items-center">
+            <span class="fw-semibold">Days:</span>
+            {% for idx, lbl in [(0,'Mon'),(1,'Tue'),(2,'Wed'),(3,'Thu'),(4,'Fri'),(5,'Sat'),(6,'Sun')] %}
+              <label class="form-check-label"><input type="checkbox" name="working_days" value="{{ idx }}" class="form-check-input" {% if idx < 5 %}checked{% endif %}> {{ lbl }}</label>
+            {% endfor %}
+          </div>
+          <div class="col-12 mt-2"><button type="submit" class="btn btn-primary btn-sm">Create Doctor Account</button></div>
+        </form>
+      </div>
+
+      <div class="d-grid gap-3">
+        {% for doc in doctors %}
+          <div class="shms-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div>
+                <h6 class="fw-bold mb-0">Dr. {{ doc.user.full_name }} ({{ doc.doctor_code }})</h6>
+                <small class="text-muted">{{ doc.department.name }} &bull; {{ doc.specialization }} &bull; Days: {{ doc.working_days_display() }}</small>
+              </div>
+              <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="toggle_active">
+                <input type="hidden" name="doctor_id" value="{{ doc.id }}">
+                <button type="submit" class="btn btn-sm {% if doc.user.is_active %}btn-outline-danger{% else %}btn-success{% endif %}">
+                  {{ 'Deactivate' if doc.user.is_active else 'Activate' }}
+                </button>
+              </form>
+            </div>
+            <form method="POST" class="row g-2 align-items-end small">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="update_doctor">
+              <input type="hidden" name="doctor_id" value="{{ doc.id }}">
+              <div class="col-md-3">
+                <label class="form-label">Department</label>
+                <select name="department_id" class="form-select form-select-sm">
+                  {% for d in departments %}<option value="{{ d.id }}" {% if doc.department_id == d.id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">Specialization</label>
+                <input type="text" name="specialization" value="{{ doc.specialization }}" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-2">
+                <label class="form-label">Room</label>
+                <input type="text" name="room_number" value="{{ doc.room_number }}" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-2">
+                <label class="form-label">Fee</label>
+                <input type="number" name="consultation_fee" value="{{ '%.0f'|format(doc.consultation_fee) }}" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-2">
+                <label class="d-block"><input type="checkbox" name="is_available_today" {% if doc.is_available_today %}checked{% endif %}> Available Today</label>
+                <label class="d-block"><input type="checkbox" name="on_leave" {% if doc.on_leave %}checked{% endif %}> On Leave</label>
+              </div>
+              <div class="col-12 d-flex flex-wrap gap-3 pt-1">
+                <span class="fw-semibold text-primary">Delegated Permissions:</span>
+                <label><input type="checkbox" name="perm_appointments" {% if doc.has_delegated('can_manage_appointments') %}checked{% endif %}> Manage Appointments</label>
+                <label><input type="checkbox" name="perm_schedules" {% if doc.has_delegated('can_update_schedules') %}checked{% endif %}> Update Schedules</label>
+                <label><input type="checkbox" name="perm_dept_slots" {% if doc.has_delegated('can_manage_dept_slots') %}checked{% endif %}> Manage Dept Slots</label>
+                <label><input type="checkbox" name="perm_emergencies" {% if doc.has_delegated('can_handle_emergencies') %}checked{% endif %}> Handle Emergencies</label>
+                <label><input type="checkbox" name="perm_beds" {% if doc.has_delegated('can_manage_beds') %}checked{% endif %}> Manage Beds</label>
+                <button type="submit" class="btn btn-primary btn-sm ms-auto">Save Changes</button>
+              </div>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

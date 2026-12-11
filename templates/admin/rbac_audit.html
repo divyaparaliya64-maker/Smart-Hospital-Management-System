@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}RBAC, Audit Logs &amp; Backups | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "admin/_sidebar.html" %}
+    <div class="dashboard-content">
+      <h3 class="fw-bold mb-3">Role-Based Access Control, Audit Logs &amp; Database Backup</h3>
+
+      <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+          <div class="shms-card p-4 h-100">
+            <h5 class="fw-bold mb-3">RBAC Security Matrix</h5>
+            <ul class="small d-grid gap-2 mb-0">
+              <li><strong>Admin:</strong> Full system access, staff/doctor/department management, billing, backups, audit logs, delegated permission assignment.</li>
+              <li><strong>Doctor:</strong> Schedule &amp; attendance management, authorized patient records &amp; prescriptions, plus Admin-delegated management permissions.</li>
+              <li><strong>Patient:</strong> Self-scoped appointment booking, live queue, personal medical history, billing, and membership. Zero access to other patients.</li>
+              <li><strong>Public / All Users:</strong> Doctor search, live availability viewing, and unrestricted 24/7 Emergency Assistance.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="shms-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="fw-bold mb-0">Database Backup &amp; Snapshots</h5>
+              <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="create_backup">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-cloud-download me-1"></i>Create Backup</button>
+              </form>
+            </div>
+            {% for b in backups %}
+              <div class="d-flex justify-content-between align-items-center border-bottom py-2 small">
+                <div>
+                  <strong>{{ b.filename }}</strong>
+                  <div class="text-muted">{{ b.modified }} &bull; {{ b.size_kb }} KB</div>
+                </div>
+                <a href="{{ url_for('admin.download_backup', filename=b.filename) }}" class="btn btn-outline-primary btn-sm">Download</a>
+              </div>
+            {% else %}
+              <p class="text-muted small mb-0">No backups created yet. Click "Create Backup" to snapshot all 20+ tables.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="shms-card p-4">
+        <h5 class="fw-bold mb-3">Recent Security &amp; Activity Audit Logs</h5>
+        <div class="table-responsive">
+          <table class="table table-sm small mb-0">
+            <thead><tr><th>Timestamp</th><th>Actor</th><th>Role</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+            <tbody>
+              {% for log in logs %}
+                <tr>
+                  <td>{{ log.created_at.strftime('%d %b %Y %H:%M:%S') }}</td>
+                  <td>{{ log.actor.full_name if log.actor else 'Guest/System' }}</td>
+                  <td><span class="badge bg-secondary">{{ log.actor_role }}</span></td>
+                  <td class="fw-semibold">{{ log.action }}</td>
+                  <td>{{ log.target_type or '-' }} #{{ log.target_id or '-' }}</td>
+                  <td class="text-muted">{{ log.details or '-' }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

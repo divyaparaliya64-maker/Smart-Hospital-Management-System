@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Schedule &amp; Availability | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "doctor/_sidebar.html" %}
+    <div class="dashboard-content">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="fw-bold mb-0">Schedule &amp; Smart Availability</h3>
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="toggle_today">
+          <button type="submit" class="btn btn-sm {% if doctor.is_available_today %}btn-outline-danger{% else %}btn-success{% endif %}">
+            {% if doctor.is_available_today %}Mark Unavailable Today{% else %}Mark Available Today{% endif %}
+          </button>
+        </form>
+      </div>
+
+      <!-- Weekly Schedule Editor -->
+      <div class="shms-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Weekly Working Schedule</h5>
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="update_weekly">
+          <div class="row mb-3">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Appointment Slot Duration (Minutes)</label>
+              <select name="slot_duration_minutes" class="form-select form-select-sm">
+                {% for mins in [10, 15, 20, 30, 45, 60] %}
+                  <option value="{{ mins }}" {% if doctor.slot_duration_minutes == mins %}selected{% endif %}>{{ mins }} Minutes</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle small">
+              <thead><tr><th>Day</th><th>Working</th><th>Start</th><th>End</th><th>Lunch Start</th><th>Lunch End</th></tr></thead>
+              <tbody>
+                {% for dow in range(7) %}
+                  {% set s = schedules.get(dow) %}
+                  <tr>
+                    <td class="fw-semibold">{{ day_names[dow] }}</td>
+                    <td><input type="checkbox" name="working_{{ dow }}" class="form-check-input" {% if s and s.is_working %}checked{% endif %}></td>
+                    <td><input type="time" name="start_{{ dow }}" value="{{ s.start_time.strftime('%H:%M') if s else '09:00' }}" class="form-control form-control-sm"></td>
+                    <td><input type="time" name="end_{{ dow }}" value="{{ s.end_time.strftime('%H:%M') if s else '17:00' }}" class="form-control form-control-sm"></td>
+                    <td><input type="time" name="lunch_start_{{ dow }}" value="{{ s.lunch_start.strftime('%H:%M') if s and s.lunch_start else '13:00' }}" class="form-control form-control-sm"></td>
+                    <td><input type="time" name="lunch_end_{{ dow }}" value="{{ s.lunch_end.strftime('%H:%M') if s and s.lunch_end else '14:00' }}" class="form-control form-control-sm"></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Save Weekly Schedule</button>
+        </form>
+      </div>
+
+      <!-- Date-Specific Override (Free Time / Break / Unavailable / Leave) -->
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <div class="shms-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Add Free Time / Break / Unavailability</h5>
+            <form method="POST" class="row g-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="add_override">
+              <div class="col-md-6">
+                <label class="form-label small">Date</label>
+                <input type="date" name="target_date" value="{{ today_str }}" min="{{ today_str }}" class="form-control form-control-sm" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small">Type</label>
+                <select name="override_status" class="form-select form-select-sm">
+                  <option value="extra_free">Add Extra Free Slots</option>
+                  <option value="break">Add Break Window</option>
+                  <option value="unavailable">Mark Unavailable</option>
+                  <option value="leave">Full Day Leave</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small">Start Time (optional for full day)</label>
+                <input type="time" name="start_time" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small">End Time</label>
+                <input type="time" name="end_time" class="form-control form-control-sm">
+              </div>
+              <div class="col-12">
+                <label class="form-label small">Reason</label>
+                <input type="text" name="reason" class="form-control form-control-sm" placeholder="e.g. Early availability, Ward rounds, Conference">
+              </div>
+              <div class="col-12 mt-2">
+                <button type="submit" class="btn btn-success btn-sm">Update Availability</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="shms-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Recent Overrides &amp; Today's Slots</h5>
+            {% for ov in overrides %}
+              <div class="d-flex justify-content-between align-items-center border-bottom py-2 small">
+                <div>
+                  <strong>{{ ov.target_date.strftime('%d %b %Y') }}</strong> &bull;
+                  <span class="badge bg-info text-dark">{{ ov.status }}</span>
+                  {% if ov.start_time %}({{ ov.start_time.strftime('%I:%M %p') }} - {{ ov.end_time.strftime('%I:%M %p') }}){% endif %}
+                  <div class="text-muted">{{ ov.reason }}</div>
+                </div>
+                <form method="POST">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="delete_override">
+                  <input type="hidden" name="override_id" value="{{ ov.id }}">
+                  <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
+                </form>
+              </div>
+            {% else %}
+              <p class="text-muted small">No overrides added.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

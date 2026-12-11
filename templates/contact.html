@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Contact Us | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="shms-card p-4 h-100">
+        <h2 class="fw-bold mb-3">Contact {{ hospital_name }}</h2>
+        <p class="text-muted">Our hospital support desk is available 24 hours a day for appointments, inquiries, and emergency coordination.</p>
+        <div class="d-grid gap-3 mt-4 small">
+          <div><i class="bi bi-geo-alt-fill text-primary me-2"></i><strong>Address:</strong> {{ hospital_address }}</div>
+          <div><i class="bi bi-telephone-fill text-primary me-2"></i><strong>Helpdesk:</strong> {{ hospital_phone }}</div>
+          <div><i class="bi bi-ambulance text-danger me-2"></i><strong>24/7 Emergency:</strong> {{ hospital_emergency_phone }}</div>
+          <div><i class="bi bi-envelope-fill text-primary me-2"></i><strong>Email:</strong> {{ hospital_email }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="shms-card p-4">
+        <h4 class="fw-bold mb-3">Send a Message</h4>
+        <form method="POST" action="{{ url_for('main.contact') }}" class="row g-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Full Name *</label>
+            <input type="text" name="name" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Email Address *</label>
+            <input type="email" name="email" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Phone Number</label>
+            <input type="text" name="phone" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Subject *</label>
+            <input type="text" name="subject" class="form-control" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold">Message *</label>
+            <textarea name="message" rows="4" class="form-control" required></textarea>
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-primary px-4">Send Message</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Departments Management | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "admin/_sidebar.html" %}
+    <div class="dashboard-content">
+      <h3 class="fw-bold mb-3">Department Management</h3>
+
+      <div class="shms-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Add Department</h5>
+        <form method="POST" class="row g-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="add">
+          <div class="col-md-3"><input type="text" name="name" class="form-control form-control-sm" placeholder="Department Name *" required></div>
+          <div class="col-md-2"><input type="text" name="code" class="form-control form-control-sm" placeholder="Code (e.g. NEUR) *" required></div>
+          <div class="col-md-3"><input type="text" name="head_name" class="form-control form-control-sm" placeholder="Head of Dept"></div>
+          <div class="col-md-4"><input type="text" name="floor_location" class="form-control form-control-sm" placeholder="Floor / Wing"></div>
+          <div class="col-md-10"><input type="text" name="description" class="form-control form-control-sm" placeholder="Short description..."></div>
+          <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm w-100">Add</button></div>
+        </form>
+      </div>
+
+      <div class="row g-3">
+        {% for d in departments %}
+          <div class="col-md-6">
+            <div class="shms-card p-3 h-100 d-flex justify-content-between align-items-start">
+              <div>
+                <h6 class="fw-bold mb-0">{{ d.name }} <span class="badge bg-light text-dark border">{{ d.code }}</span></h6>
+                <small class="text-muted">{{ d.floor_location }} &bull; Head: {{ d.head_name or 'N/A' }}</small>
+                <p class="small text-muted mt-1 mb-0">{{ d.description }}</p>
+              </div>
+              <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="toggle">
+                <input type="hidden" name="department_id" value="{{ d.id }}">
+                <button type="submit" class="btn btn-sm {% if d.is_active %}btn-outline-success{% else %}btn-outline-secondary{% endif %}">
+                  {{ 'Active' if d.is_active else 'Inactive' }}
+                </button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

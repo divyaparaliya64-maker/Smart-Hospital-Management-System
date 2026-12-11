@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Bed Management | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "admin/_sidebar.html" %}
+    <div class="dashboard-content">
+      <h3 class="fw-bold mb-3">Bed &amp; Ward Management</h3>
+
+      <div class="shms-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Add Hospital Bed</h5>
+        <form method="POST" class="row g-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="add_bed">
+          <div class="col-md-3"><input type="text" name="bed_number" class="form-control form-control-sm" placeholder="Bed No (e.g. ICU-203) *" required></div>
+          <div class="col-md-3"><input type="text" name="ward_name" class="form-control form-control-sm" placeholder="Ward Name *" required></div>
+          <div class="col-md-2">
+            <select name="bed_type" class="form-select form-select-sm">
+              <option>General</option><option>ICU</option><option>Emergency</option><option>Maternity</option><option>Private</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <select name="department_id" class="form-select form-select-sm">
+              <option value="">Dept</option>
+              {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2"><button type="submit" class="btn btn-primary btn-sm w-100">Add Bed</button></div>
+        </form>
+      </div>
+
+      <div class="row g-3">
+        {% for b in beds %}
+          <div class="col-md-6">
+            <div class="shms-card p-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                  <strong>{{ b.bed_number }}</strong> &bull; {{ b.ward_name }} ({{ b.bed_type }})
+                </div>
+                <span class="badge {% if b.status == 'available' %}bg-success{% elif b.status == 'occupied' %}bg-danger{% else %}bg-secondary{% endif %}">
+                  {{ b.status|upper }}
+                </span>
+              </div>
+              {% if b.status == 'occupied' and b.patient %}
+                <p class="small text-muted mb-2">Occupied by: <strong>{{ b.patient.user.full_name }}</strong> ({{ b.patient.patient_code }})</p>
+                <form method="POST">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="release">
+                  <input type="hidden" name="bed_id" value="{{ b.id }}">
+                  <button type="submit" class="btn btn-outline-primary btn-sm">Release Bed</button>
+                </form>
+              {% elif b.status == 'available' %}
+                <form method="POST" class="d-flex gap-2">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="assign">
+                  <input type="hidden" name="bed_id" value="{{ b.id }}">
+                  <select name="patient_id" class="form-select form-select-sm" required>
+                    <option value="">Assign Patient...</option>
+                    {% for p in patients %}<option value="{{ p.id }}">{{ p.user.full_name }} ({{ p.patient_code }})</option>{% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-primary btn-sm">Assign</button>
+                </form>
+              {% endif %}
+              <form method="POST" class="mt-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="maintenance">
+                <input type="hidden" name="bed_id" value="{{ b.id }}">
+                <button type="submit" class="btn btn-link btn-sm p-0 text-muted">Toggle Maintenance</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

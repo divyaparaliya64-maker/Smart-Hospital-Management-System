@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Emergency Command Dashboard | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold text-danger mb-0"><i class="bi bi-shield-exclamation me-2"></i>Emergency Operations Dashboard</h2>
+      <small class="text-muted">Manage incoming emergency requests, doctor assignment, and ambulance tracking.</small>
+    </div>
+    {% if current_user.role == 'admin' %}
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Admin</a>
+    {% else %}
+      <a href="{{ url_for('doctor.dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Doctor</a>
+    {% endif %}
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card stat-danger"><div class="small text-muted">New</div><div class="fs-3 fw-bold">{{ counts.new }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card stat-warning"><div class="small text-muted">Pending</div><div class="fs-3 fw-bold">{{ counts.pending }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card"><div class="small text-muted">Assigned</div><div class="fs-3 fw-bold">{{ counts.assigned }}</div></div></div>
+    <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card stat-success"><div class="small text-muted">Completed</div><div class="fs-3 fw-bold">{{ counts.completed }}</div></div></div>
+  </div>
+
+  <div class="d-flex gap-2 mb-3 flex-wrap">
+    <a href="{{ url_for('emergency.dashboard') }}" class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline-primary{% endif %}">All</a>
+    {% for st in ['new', 'pending', 'assigned', 'completed'] %}
+      <a href="{{ url_for('emergency.dashboard', status=st) }}" class="btn btn-sm {% if status_filter == st %}btn-primary{% else %}btn-outline-primary{% endif %}">{{ st|title }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="d-grid gap-3">
+    {% for emg in requests_list %}
+      <div class="shms-card p-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between gap-2 mb-2">
+          <div>
+            <span class="badge bg-dark me-2">{{ emg.request_uid }}</span>
+            <span class="badge bg-danger me-2">{{ emg.emergency_category }}</span>
+            <span class="badge bg-info text-dark">{{ emg.status|upper }}</span>
+          </div>
+          <small class="text-muted">{{ emg.requested_at.strftime('%d %b %Y, %I:%M %p') }}</small>
+        </div>
+        <div class="row g-2 small mb-3">
+          <div class="col-md-4"><strong>Patient:</strong> {{ emg.patient_name }} ({{ emg.contact_number }})</div>
+          <div class="col-md-4"><strong>Emergency Contact:</strong> {{ emg.emergency_contact }}</div>
+          <div class="col-md-4"><strong>Location:</strong> {{ emg.current_location }}</div>
+          <div class="col-12"><strong>Details:</strong> {{ emg.description }}</div>
+        </div>
+
+        <form method="POST" action="{{ url_for('emergency.dashboard') }}" class="row g-2 align-items-end">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="update">
+          <input type="hidden" name="emergency_id" value="{{ emg.id }}">
+          <div class="col-md-3">
+            <label class="form-label small">Status</label>
+            <select name="status" class="form-select form-select-sm">
+              {% for st in ['new', 'pending', 'assigned', 'in_progress', 'completed'] %}
+                <option value="{{ st }}" {% if emg.status == st %}selected{% endif %}>{{ st|replace('_', ' ')|title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small">Assign Doctor</label>
+            <select name="assigned_doctor_id" class="form-select form-select-sm">
+              <option value="">-- Select --</option>
+              {% for d in doctors %}
+                <option value="{{ d.id }}" {% if emg.assigned_doctor_id == d.id %}selected{% endif %}>Dr. {{ d.user.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small">Ambulance (Simulated)</label>
+            <select name="ambulance_id" class="form-select form-select-sm">
+              <option value="">-- None --</option>
+              {% for a in ambulances %}
+                <option value="{{ a.id }}" {% if emg.ambulance_id == a.id %}selected{% endif %}>{{ a.vehicle_number }} ({{ a.status }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm w-100">Update</button>
+            {% if emg.patient_id %}
+              <a href="{{ url_for('emergency.emergency_patient_profile', patient_id=emg.patient_id) }}" class="btn btn-outline-danger btn-sm text-nowrap">
+                Medical Profile
+              </a>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    {% else %}
+      <div class="shms-card p-4 text-center text-muted">No emergency requests found.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

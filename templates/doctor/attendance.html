@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Doctor Attendance | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "doctor/_sidebar.html" %}
+    <div class="dashboard-content">
+      <h3 class="fw-bold mb-3">Doctor Attendance &amp; Leave</h3>
+
+      <div class="row g-4 mb-4">
+        <div class="col-md-6">
+          <div class="shms-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Today's Shift ({{ today_str }})</h5>
+            <p class="small text-muted">
+              Status: <strong>{{ today_record.status|replace('_',' ')|title if today_record else 'Not Checked In' }}</strong>
+            </p>
+            <div class="d-flex gap-2">
+              <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="check_in">
+                <button type="submit" class="btn btn-success btn-sm" {% if today_record and today_record.check_in %}disabled{% endif %}>Check In</button>
+              </form>
+              <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="check_out">
+                <button type="submit" class="btn btn-dark btn-sm" {% if not today_record or not today_record.check_in or today_record.check_out %}disabled{% endif %}>Check Out</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <div class="shms-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Request Leave</h5>
+            <form method="POST" class="row g-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="request_leave">
+              <div class="col-md-5">
+                <input type="date" name="leave_date" value="{{ today_str }}" min="{{ today_str }}" class="form-control form-control-sm" required>
+              </div>
+              <div class="col-md-7">
+                <input type="text" name="leave_reason" class="form-control form-control-sm" placeholder="Leave reason..." required>
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn btn-warning btn-sm">Submit Leave</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="shms-card p-4">
+        <h5 class="fw-bold mb-3">Attendance History</h5>
+        <div class="table-responsive">
+          <table class="table table-sm small mb-0">
+            <thead><tr><th>Date</th><th>Check-In</th><th>Check-Out</th><th>Hours</th><th>Status</th><th>Notes</th></tr></thead>
+            <tbody>
+              {% for h in history %}
+                <tr>
+                  <td>{{ h.attendance_date.strftime('%d %b %Y') }}</td>
+                  <td>{{ h.check_in.strftime('%I:%M %p') if h.check_in else '-' }}</td>
+                  <td>{{ h.check_out.strftime('%I:%M %p') if h.check_out else '-' }}</td>
+                  <td>{{ h.working_hours }}</td>
+                  <td><span class="badge bg-info text-dark">{{ h.status|replace('_',' ')|title }}</span></td>
+                  <td>{{ h.leave_reason or '-' }}</td>
+                </tr>
+              {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-3">No attendance records yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

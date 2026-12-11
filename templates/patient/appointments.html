@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}My Appointments | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "patient/_sidebar.html" %}
+    <div class="dashboard-content">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="fw-bold mb-0">My Appointments &amp; Live Queue</h3>
+        <a href="{{ url_for('main.find_doctor') }}" class="btn btn-primary btn-sm">Book New Appointment</a>
+      </div>
+
+      <div class="d-grid gap-3">
+        {% for a in appointments %}
+          {% set q = queue_map.get(a.id) %}
+          <div class="shms-card p-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-2">
+              <div>
+                <span class="badge bg-dark me-2">{{ a.appointment_uid }}</span>
+                <span class="badge bg-primary me-2">Token #{{ a.token_number }}</span>
+                {% if a.priority_level == 'priority' %}
+                  <span class="badge bg-warning text-dark me-2">Priority</span>
+                {% endif %}
+                <span class="badge {% if a.status == 'confirmed' %}bg-success{% elif a.status == 'completed' %}bg-info text-dark{% elif a.status in ('cancelled','rejected') %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                  {{ a.status|upper }}
+                </span>
+              </div>
+              <small class="text-muted">{{ a.appointment_date.strftime('%d %b %Y') }} &bull; {{ a.appointment_time.strftime('%I:%M %p') }}</small>
+            </div>
+
+            <div class="row g-2 small mb-2">
+              <div class="col-md-4"><strong>Doctor:</strong> Dr. {{ a.doctor.user.full_name }}</div>
+              <div class="col-md-4"><strong>Department:</strong> {{ a.department.name }}</div>
+              <div class="col-md-4"><strong>Treatment:</strong> {{ a.treatment_category }}</div>
+              <div class="col-12 text-muted"><strong>Concern:</strong> {{ a.problem_description }}</div>
+              {% if a.rejection_or_cancel_reason %}
+                <div class="col-12 text-danger"><strong>Reason:</strong> {{ a.rejection_or_cancel_reason }}</div>
+              {% endif %}
+            </div>
+
+            {% if q %}
+              <div class="p-2 px-3 rounded bg-light border small d-flex flex-wrap gap-4 mb-3">
+                <span><strong>Queue Status:</strong> {{ q.queue_status|replace('_',' ')|title }}</span>
+                <span><strong>Queue Position:</strong> #{{ q.queue_position }}</span>
+                <span><strong>Patients Ahead:</strong> {{ q.patients_ahead }}</span>
+                <span><strong>Est. Wait:</strong> {{ q.estimated_wait_minutes }} mins</span>
+              </div>
+            {% endif %}
+
+            <div class="d-flex flex-wrap gap-2">
+              {% if a.status in ('pending', 'confirmed') %}
+                <button class="btn btn-outline-primary btn-sm" data-bs-toggle="collapse" data-bs-target="#resched-{{ a.id }}">
+                  Reschedule
+                </button>
+                <form method="POST" action="{{ url_for('appointment.cancel', appt_id=a.id) }}" class="d-flex gap-2">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="text" name="reason" class="form-control form-control-sm" placeholder="Cancel reason (optional)">
+                  <button type="submit" class="btn btn-outline-danger btn-sm text-nowrap">Cancel</button>
+                </form>
+              {% elif a.status == 'completed' and not a.feedback %}
+                <button class="btn btn-outline-success btn-sm" data-bs-toggle="collapse" data-bs-target="#fb-{{ a.id }}">
+                  Leave Feedback
+                </button>
+              {% elif a.feedback %}
+                <span class="badge bg-success-subtle text-success">Rated {{ a.feedback.rating }}/5</span>
+              {% endif %}
+            </div>
+
+            {% if a.status in ('pending', 'confirmed') %}
+              <div class="collapse mt-3" id="resched-{{ a.id }}">
+                <form method="POST" action="{{ url_for('appointment.reschedule', appt_id=a.id) }}" class="row g-2 p-3 rounded bg-light border">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <div class="col-md-4">
+                    <label class="form-label small">New Date</label>
+                    <input type="date" name="new_date" min="{{ today_str }}" value="{{ a.appointment_date.isoformat() }}" class="form-control form-control-sm" required>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label small">New Time (HH:MM 24h)</label>
+                    <input type="time" name="new_time" class="form-control form-control-sm" required>
+                  </div>
+                  <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Confirm Reschedule</button>
+                  </div>
+                </form>
+              </div>
+            {% endif %}
+
+            {% if a.status == 'completed' and not a.feedback %}
+              <div class="collapse mt-3" id="fb-{{ a.id }}">
+                <form method="POST" action="{{ url_for('patient.submit_feedback', appt_id=a.id) }}" class="row g-2 p-3 rounded bg-light border">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <div class="col-md-3">
+                    <label class="form-label small">Rating (1-5)</label>
+                    <select name="rating" class="form-select form-select-sm">
+                      <option value="5">5 - Excellent</option>
+                      <option value="4">4 - Good</option>
+                      <option value="3">3 - Average</option>
+                      <option value="2">2 - Fair</option>
+                      <option value="1">1 - Poor</option>
+                    </select>
+                  </div>
+                  <div class="col-md-7">
+                    <label class="form-label small">Comments</label>
+                    <input type="text" name="comments" class="form-control form-control-sm" placeholder="Share your visit experience...">
+                  </div>
+                  <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-success btn-sm w-100">Submit</button>
+                  </div>
+                </form>
+              </div>
+            {% endif %}
+          </div>
+        {% else %}
+          <div class="shms-card p-5 text-center text-muted">You have no appointments yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

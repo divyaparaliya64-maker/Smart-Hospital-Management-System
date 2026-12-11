@@ -1,0 +1,34 @@
+<div class="dashboard-sidebar shadow-sm">
+  <div class="mb-3 pb-3 border-bottom">
+    <div class="fw-bold text-dark">Dr. {{ current_user.full_name }}</div>
+    <div class="small text-primary">{{ current_user.doctor_profile.specialization }}</div>
+    <div class="small text-muted">{{ current_user.doctor_profile.department.name }} &bull; {{ current_user.doctor_profile.doctor_code }}</div>
+  </div>
+  <nav class="nav flex-column">
+    <a class="nav-link {% if request.endpoint == 'doctor.dashboard' %}active{% endif %}" href="{{ url_for('doctor.dashboard') }}">
+      <i class="bi bi-speedometer2"></i> Dashboard
+    </a>
+    <a class="nav-link {% if request.endpoint == 'doctor.schedule' %}active{% endif %}" href="{{ url_for('doctor.schedule') }}">
+      <i class="bi bi-clock"></i> Schedule &amp; Availability
+    </a>
+    <a class="nav-link {% if request.endpoint == 'doctor.appointments' %}active{% endif %}" href="{{ url_for('doctor.appointments') }}">
+      <i class="bi bi-calendar-check"></i> Appointments
+    </a>
+    <a class="nav-link {% if request.endpoint == 'doctor.prescriptions' %}active{% endif %}" href="{{ url_for('doctor.prescriptions') }}">
+      <i class="bi bi-prescription2"></i> Prescriptions
+    </a>
+    <a class="nav-link {% if request.endpoint == 'doctor.attendance' %}active{% endif %}" href="{{ url_for('doctor.attendance') }}">
+      <i class="bi bi-person-badge"></i> Attendance &amp; Leave
+    </a>
+    {% if current_user.doctor_profile.delegated_permissions and current_user.doctor_profile.delegated_permissions.values()|select|list %}
+      <a class="nav-link {% if request.endpoint == 'doctor.delegated_panel' %}active{% endif %}" href="{{ url_for('doctor.delegated_panel') }}">
+        <i class="bi bi-shield-check"></i> Delegated Admin
+      </a>
+    {% endif %}
+    {% if current_user.doctor_profile.has_delegated('can_handle_emergencies') or 'Emergency' in current_user.doctor_profile.department.name %}
+      <a class="nav-link text-danger" href="{{ url_for('emergency.dashboard') }}">
+        <i class="bi bi-exclamation-triangle"></i> Emergency Console
+      </a>
+    {% endif %}
+  </nav>
+</div>

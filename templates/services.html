@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Services | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="mb-4">
+    <h1 class="fw-bold">Hospital Services</h1>
+    <p class="text-muted">End-to-end digital and clinical services designed for modern patient care.</p>
+  </div>
+  <div class="row g-4">
+    {% set service_items = [
+      ("bi-calendar2-check", "Smart Appointment Booking", "Real-time slot verification preventing double bookings, lunch break conflicts, and outside-hour bookings."),
+      ("bi-123", "Live Queue & Token Tracking", "Automatic token generation with real-time queue position and estimated waiting time updates."),
+      ("bi-ambulance", "24/7 Emergency & Ambulance", "Instant emergency request submission across 4 categories with ambulance tracking for every user."),
+      ("bi-file-earmark-medical", "Digital Medical History & Rx", "Secure storage for prescriptions, treatment notes, allergies, and uploaded diagnostic reports."),
+      ("bi-eyedropper", "Laboratory & Diagnostics", "Book pathology and imaging tests online and download verified lab reports directly."),
+      ("bi-hospital", "Inpatient Bed & ICU Management", "Real-time bed allocation across General, ICU, Maternity, Emergency, and Private wards."),
+      ("bi-capsule", "Pharmacy & Medical Inventory", "Tracked stock quantities, low-stock alerts, and expiry monitoring for essential medicines."),
+      ("bi-receipt", "Transparent Billing & Invoices", "Itemized consultation and treatment billing with instant digital invoice history.")
+    ] %}
+    {% for icon, title, desc in service_items %}
+      <div class="col-md-6 col-lg-3">
+        <div class="shms-card p-4 h-100">
+          <div class="fs-2 text-primary mb-3"><i class="bi {{ icon }}"></i></div>
+          <h5 class="fw-bold">{{ title }}</h5>
+          <p class="small text-muted mb-0">{{ desc }}</p>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

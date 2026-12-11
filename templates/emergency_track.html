@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Emergency Request {{ emg.request_uid }} | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container" style="max-width: 720px;">
+  <div class="shms-card p-4 p-md-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h3 class="fw-bold text-danger mb-0"><i class="bi bi-activity me-2"></i>Emergency Request Tracker</h3>
+      <span class="badge bg-dark fs-6">{{ emg.request_uid }}</span>
+    </div>
+    <p class="text-muted small">Submitted on {{ emg.requested_at.strftime('%d %b %Y, %I:%M %p') }}</p>
+    <hr>
+    <div class="row g-3 small">
+      <div class="col-md-6"><strong>Category:</strong> {{ emg.emergency_category }}</div>
+      <div class="col-md-6"><strong>Status:</strong> <span class="badge bg-warning text-dark">{{ emg.status|upper }}</span></div>
+      <div class="col-md-6"><strong>Location:</strong> {{ emg.current_location }}</div>
+      <div class="col-md-6"><strong>Ambulance Requested:</strong> {{ 'Yes' if emg.ambulance_requested else 'No' }}</div>
+      {% if emg.ambulance %}
+        <div class="col-12">
+          <div class="alert alert-info mb-0">
+            <strong>Assigned Ambulance:</strong> {{ emg.ambulance.vehicle_number }} ({{ emg.ambulance.ambulance_type }}) &bull;
+            Driver: {{ emg.ambulance.driver_name }} ({{ emg.ambulance.driver_phone }})
+            <div class="mt-1 small">
+              Dispatch Workflow: <strong>{{ emg.ambulance_dispatch_mode|replace('_', ' ')|title }}</strong>
+              {% if emg.ambulance_dispatch_mode == 'simulated' %}
+                (Simulated local request tracking — please call {{ hospital_emergency_phone }} for live dispatch confirmation.)
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endif %}
+      {% if emg.assigned_doctor %}
+        <div class="col-12"><strong>Assigned Emergency Doctor:</strong> Dr. {{ emg.assigned_doctor.user.full_name }}</div>
+      {% endif %}
+    </div>
+    <div class="mt-4 d-flex gap-2">
+      <a href="{{ url_for('emergency.emergency_page') }}" class="btn btn-outline-danger btn-sm">Back to Emergency Page</a>
+      <button onclick="window.location.reload()" class="btn btn-primary btn-sm">Refresh Status</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

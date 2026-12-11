@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Appointment Confirmed | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container" style="max-width: 720px;">
+  <div class="shms-card p-4 p-md-5 text-center">
+    <div class="display-4 text-success mb-2"><i class="bi bi-check-circle-fill"></i></div>
+    <h2 class="fw-bold mb-1">Appointment Confirmed!</h2>
+    <p class="text-muted mb-4">Your appointment has been successfully booked and your digital token is ready.</p>
+
+    <div class="row g-3 text-start mb-4">
+      <div class="col-md-6">
+        <div class="p-3 rounded bg-light border">
+          <div class="small text-muted">Unique Appointment ID</div>
+          <div class="fw-bold fs-5 text-primary">{{ appt.appointment_uid }}</div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="p-3 rounded bg-light border">
+          <div class="small text-muted">Automatic Token Number</div>
+          <div class="fw-bold fs-5 text-success">Token #{{ appt.token_number }}</div>
+        </div>
+      </div>
+      <div class="col-md-6"><strong>Doctor:</strong> Dr. {{ appt.doctor.user.full_name }}</div>
+      <div class="col-md-6"><strong>Department:</strong> {{ appt.department.name }}</div>
+      <div class="col-md-6"><strong>Date &amp; Time:</strong> {{ appt.appointment_date.strftime('%d %b %Y') }} at {{ appt.appointment_time.strftime('%I:%M %p') }}</div>
+      <div class="col-md-6"><strong>Treatment:</strong> {{ appt.treatment_category }}</div>
+      <div class="col-12"><strong>Estimated Wait Time:</strong> {{ queue_info.estimated_wait_minutes }} mins ({{ queue_info.patients_ahead }} patients ahead)</div>
+    </div>
+
+    <div class="d-flex justify-content-center gap-3 flex-wrap">
+      <a href="{{ url_for('patient.appointments') }}" class="btn btn-primary">View My Appointments</a>
+      <a href="{{ url_for('patient.billing') }}" class="btn btn-outline-primary">View Invoice</a>
+      <a href="{{ url_for('patient.dashboard') }}" class="btn btn-outline-secondary">Dashboard</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

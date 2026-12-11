@@ -1,0 +1,47 @@
+<div class="dashboard-sidebar shadow-sm">
+  <div class="mb-3 pb-3 border-bottom">
+    <div class="fw-bold text-dark">{{ current_user.full_name }}</div>
+    <span class="badge bg-dark mt-1">Hospital Admin</span>
+  </div>
+  <nav class="nav flex-column small">
+    <a class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}">
+      <i class="bi bi-speedometer2"></i> Overview &amp; Charts
+    </a>
+    <a class="nav-link {% if request.endpoint == 'admin.doctors' %}active{% endif %}" href="{{ url_for('admin.doctors') }}">
+      <i class="bi bi-heart-pulse"></i> Doctors &amp; Permissions
+    </a>
+    <a class="nav-link {% if request.endpoint == 'admin.patients' %}active{% endif %}" href="{{ url_for('admin.patients') }}">
+      <i class="bi bi-people"></i> Patients
+    </a>
+    <a class="nav-link {% if request.endpoint == 'admin.appointments' %}active{% endif %}" href="{{ url_for('admin.appointments') }}">
+      <i class="bi bi-calendar2-check"></i> Appointments
+    </a>
+    <a class="nav-link {% if request.endpoint == 'admin.departments' %}active{% endif %}" href="{{ url_for('admin.departments') }}">
+      <i class="bi bi-building"></i> Departments
+    </a>
+    <a class="nav-link {% if request.endpoint == 'admin.staff' %}active{% endif %}" href="{{ url_for('admin.staff') }}">
+      <i class="bi bi-person-vcard"></i> Staff
+    </a>
+    <a class="nav-link text-danger" href="{{ url_for('emergency.dashboard') }}">
+      <i class="bi bi-ambulance"></i> Emergency Console
+    </a>
+    <a class="nav-link {% if request.endpoint == 'admin.beds' %}active{% endif %}" href="{{ url_for('admin.beds') }}">
+      <i class="bi bi-hospital"></i> Beds &amp; Wards
+    </a>
+    <a class="nav-link {% if request.endpoint == 'admin.labs' %}active{% endif %}" href="{{ url_for('admin.labs') }}">
+      <i class="bi bi-eyedropper"></i> Lab Reports
+    </a>
+    <a class="nav-link {% if request.endpoint == 'admin.inventory' %}active{% endif %}" href="{{ url_for('admin.inventory') }}">
+      <i class="bi bi-capsule"></i> Pharmacy Inventory
+    </a>
+    <a class="nav-link {% if request.endpoint == 'admin.billing' %}active{% endif %}" href="{{ url_for('admin.billing') }}">
+      <i class="bi bi-receipt"></i> Billing &amp; Discharge
+    </a>
+    <a class="nav-link {% if request.endpoint == 'admin.subscriptions' %}active{% endif %}" href="{{ url_for('admin.subscriptions') }}">
+      <i class="bi bi-star"></i> Subscriptions
+    </a>
+    <a class="nav-link {% if request.endpoint == 'admin.rbac_audit' %}active{% endif %}" href="{{ url_for('admin.rbac_audit') }}">
+      <i class="bi bi-shield-lock"></i> RBAC, Audit &amp; Backups
+    </a>
+  </nav>
+</div>

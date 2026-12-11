@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}About Hospital | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="shms-card p-4 p-md-5 mb-4">
+    <span class="badge bg-primary-subtle text-primary mb-2">24/7 Healthcare Excellence</span>
+    <h1 class="fw-bold mb-3">About {{ hospital_name }}</h1>
+    <p class="lead text-muted">
+      CarePulse Smart Hospital integrates clinical expertise with intelligent digital workflows to eliminate waiting room bottlenecks, streamline doctor scheduling, and safeguard patient medical records.
+    </p>
+    <div class="row g-3 mt-3">
+      <div class="col-md-4">
+        <div class="p-3 rounded bg-light border text-center">
+          <div class="display-6 fw-bold text-primary">24/7</div>
+          <div class="small text-muted">Continuous Hospital &amp; Emergency Operations</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="p-3 rounded bg-light border text-center">
+          <div class="display-6 fw-bold text-primary">{{ dept_count }}</div>
+          <div class="small text-muted">Specialized Medical Departments</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="p-3 rounded bg-light border text-center">
+          <div class="display-6 fw-bold text-primary">{{ doc_count }}</div>
+          <div class="small text-muted">Verified Specialist Doctors</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-md-6">
+      <div class="shms-card p-4 h-100">
+        <h4 class="fw-bold text-primary mb-3">Our Mission</h4>
+        <p class="text-muted">To provide accessible, transparent, and timely healthcare by connecting patients with specialists through real-time availability, digital prescriptions, and immediate emergency dispatch tracking.</p>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="shms-card p-4 h-100">
+        <h4 class="fw-bold text-primary mb-3">Security &amp; Patient Privacy</h4>
+        <p class="text-muted">Every medical record, emergency profile, and prescription is protected by role-based access control (RBAC), encrypted passwords, CSRF protection, and immutable audit logs.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

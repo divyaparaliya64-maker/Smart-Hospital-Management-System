@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Doctor Appointments | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "doctor/_sidebar.html" %}
+    <div class="dashboard-content">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="fw-bold mb-0">Appointment Management</h3>
+        <div class="d-flex gap-1 flex-wrap">
+          <a href="{{ url_for('doctor.appointments') }}" class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline-primary{% endif %}">All</a>
+          {% for st in ['confirmed', 'pending', 'completed', 'cancelled', 'rejected'] %}
+            <a href="{{ url_for('doctor.appointments', status=st) }}" class="btn btn-sm {% if status_filter == st %}btn-primary{% else %}btn-outline-primary{% endif %}">{{ st|title }}</a>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="d-grid gap-3">
+        {% for a in appointments %}
+          <div class="shms-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div>
+                <span class="badge bg-dark me-2">{{ a.appointment_uid }}</span>
+                <span class="badge bg-primary me-2">Token #{{ a.token_number }}</span>
+                <span class="badge {% if a.status == 'confirmed' %}bg-success{% elif a.status == 'completed' %}bg-info text-dark{% elif a.status in ('cancelled','rejected') %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                  {{ a.status|upper }}
+                </span>
+              </div>
+              <small class="text-muted">{{ a.appointment_date.strftime('%d %b %Y') }} &bull; {{ a.appointment_time.strftime('%I:%M %p') }}</small>
+            </div>
+            <div class="small mb-2">
+              <strong>Patient:</strong> {{ a.patient.user.full_name }} ({{ a.patient.patient_code }}) &bull;
+              <strong>Treatment:</strong> {{ a.treatment_category }}
+              <div class="text-muted mt-1">{{ a.problem_description }}</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="{{ url_for('doctor.patient_record', patient_id=a.patient_id) }}" class="btn btn-outline-primary btn-sm">Authorized Record</a>
+              <a href="{{ url_for('doctor.prescriptions', patient_id=a.patient_id) }}" class="btn btn-outline-success btn-sm">Prescribe</a>
+              {% if a.status in ('pending', 'confirmed', 'in_progress') %}
+                <form method="POST" action="{{ url_for('doctor.appointment_action', appt_id=a.id) }}" class="d-flex gap-1 flex-wrap">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button name="action" value="accept" class="btn btn-sm btn-outline-success">Confirm</button>
+                  <button name="action" value="complete" class="btn btn-sm btn-success">Complete</button>
+                  <input type="text" name="reason" class="form-control form-control-sm" style="width:160px;" placeholder="Reject reason...">
+                  <button name="action" value="reject" class="btn btn-sm btn-outline-danger">Reject</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        {% else %}
+          <div class="shms-card p-5 text-center text-muted">No appointments found.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

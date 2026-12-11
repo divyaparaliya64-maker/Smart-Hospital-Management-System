@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Doctor Availability | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="fw-bold mb-1">Live Doctor Availability &amp; Smart Scheduling</h1>
+      <p class="text-muted mb-0">Hospital operates 24/7. Real-time slot status is computed from doctor schedules and booked appointments.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-3 small fw-semibold bg-white p-2 px-3 rounded border">
+      <span><span class="legend-dot" style="background:#16a34a;"></span>Available</span>
+      <span><span class="legend-dot" style="background:#dc2626;"></span>Booked</span>
+      <span><span class="legend-dot" style="background:#d97706;"></span>Break</span>
+      <span><span class="legend-dot" style="background:#64748b;"></span>Unavailable</span>
+    </div>
+  </div>
+
+  <form method="GET" action="{{ url_for('main.doctor_availability') }}" class="shms-card p-3 mb-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Select Date</label>
+        <input type="date" name="date" value="{{ selected_date }}" class="form-control">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Department</label>
+        <select name="department_id" class="form-select">
+          <option value="">All Departments</option>
+          {% for d in departments %}
+            <option value="{{ d.id }}" {% if selected_dept == d.id %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-arrow-repeat me-1"></i>Load Schedule</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="d-grid gap-4">
+    {% for item in availability_list %}
+      {% set doc = item.doctor %}
+      {% set info = item.info %}
+      <div class="shms-card p-4" data-doc-id="{{ doc.id }}">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+          <div>
+            <h5 class="fw-bold mb-0">Dr. {{ doc.user.full_name }} <span class="badge bg-primary-subtle text-primary ms-2">{{ doc.department.name }}</span></h5>
+            <div class="small text-muted">
+              {{ doc.specialization }} &bull;
+              <strong>Days:</strong> {{ doc.working_days_display() }} &bull;
+              <strong>Hours:</strong> {{ info.working_hours }} &bull;
+              <strong>Lunch Break:</strong> {{ info.lunch_break }}
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-success">{{ info.counts.available }} Free</span>
+            <span class="badge bg-danger">{{ info.counts.booked }} Booked</span>
+            <a href="{{ url_for('appointment.book', doctor_id=doc.id, date=selected_date) }}" class="btn btn-primary btn-sm">
+              Book Slot
+            </a>
+          </div>
+        </div>
+
+        {% if info.is_working and info.slots %}
+          <div class="d-flex flex-wrap gap-2">
+            {% for slot in info.slots %}
+              {% if slot.status == 'available' %}
+                <a href="{{ url_for('appointment.book', doctor_id=doc.id, date=selected_date, time=slot.time_24) }}"
+                   class="slot-pill slot-available text-decoration-none" title="{{ slot.reason }}">
+                  {{ slot.time_label }}
+                </a>
+              {% elif slot.status == 'booked' %}
+                <span class="slot-pill slot-booked" title="Already Booked">{{ slot.time_label }}</span>
+              {% elif slot.status == 'break' %}
+                <span class="slot-pill slot-break" title="{{ slot.reason }}">{{ slot.time_label }} ({{ slot.reason }})</span>
+              {% else %}
+                <span class="slot-pill slot-unavailable" title="{{ slot.reason }}">{{ slot.time_label }}</span>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="p-3 rounded bg-light text-muted small">
+            <i class="bi bi-calendar-x me-1"></i>Status on {{ selected_date }}: <strong>{{ info.status_label }}</strong>
+          </div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Patient Management | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "admin/_sidebar.html" %}
+    <div class="dashboard-content">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h3 class="fw-bold mb-0">Patient Management</h3>
+        <form method="GET" class="d-flex gap-2">
+          <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search name, email, code...">
+          <button type="submit" class="btn btn-primary btn-sm">Search</button>
+        </form>
+      </div>
+
+      <div class="d-grid gap-3">
+        {% for p in patients %}
+          <div class="shms-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div>
+                <strong>{{ p.user.full_name }}</strong> ({{ p.patient_code }}) &bull;
+                <span class="badge bg-danger">{{ p.blood_group }}</span>
+                <span class="badge bg-info text-dark">{{ p.membership_tier|title }}</span>
+                <span class="badge {% if p.user.is_active %}bg-success{% else %}bg-secondary{% endif %}">{{ 'Active' if p.user.is_active else 'Inactive' }}</span>
+              </div>
+              <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="toggle_active">
+                <input type="hidden" name="patient_id" value="{{ p.id }}">
+                <button type="submit" class="btn btn-sm {% if p.user.is_active %}btn-outline-danger{% else %}btn-success{% endif %}">
+                  {{ 'Deactivate' if p.user.is_active else 'Activate' }}
+                </button>
+              </form>
+            </div>
+            <form method="POST" class="row g-2 small align-items-end">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="update_patient">
+              <input type="hidden" name="patient_id" value="{{ p.id }}">
+              <div class="col-md-3"><label class="form-label">Name</label><input type="text" name="full_name" value="{{ p.user.full_name }}" class="form-control form-control-sm"></div>
+              <div class="col-md-2"><label class="form-label">Phone</label><input type="text" name="phone" value="{{ p.user.phone }}" class="form-control form-control-sm"></div>
+              <div class="col-md-2"><label class="form-label">Emergency</label><input type="text" name="emergency_contact_phone" value="{{ p.emergency_contact_phone }}" class="form-control form-control-sm"></div>
+              <div class="col-md-1"><label class="form-label">Blood</label><input type="text" name="blood_group" value="{{ p.blood_group }}" class="form-control form-control-sm"></div>
+              <div class="col-md-3"><label class="form-label">Address</label><input type="text" name="address" value="{{ p.address }}" class="form-control form-control-sm"></div>
+              <div class="col-md-1"><button type="submit" class="btn btn-primary btn-sm w-100">Save</button></div>
+            </form>
+          </div>
+        {% else %}
+          <div class="shms-card p-4 text-center text-muted">No patients found.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Delegated Admin Panel | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "doctor/_sidebar.html" %}
+    <div class="dashboard-content">
+      <div class="alert alert-info small">
+        <i class="bi bi-shield-check me-1"></i>
+        Delegated Management Console &mdash; All actions are governed by permissions granted by Admin and logged in Audit Logs.
+      </div>
+
+      {% if perms.get('can_manage_dept_slots') %}
+        <div class="shms-card p-4 mb-4">
+          <h5 class="fw-bold mb-3">Department Doctors Availability ({{ doctor.department.name }})</h5>
+          {% for d in dept_doctors %}
+            <div class="d-flex justify-content-between align-items-center border-bottom py-2 small">
+              <div><strong>Dr. {{ d.user.full_name }}</strong> ({{ d.specialization }})</div>
+              <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="toggle_dept_doc_avail">
+                <input type="hidden" name="target_doctor_id" value="{{ d.id }}">
+                <button type="submit" class="btn btn-sm {% if d.is_available_today %}btn-outline-danger{% else %}btn-success{% endif %}">
+                  {{ 'Set Unavailable Today' if d.is_available_today else 'Set Available Today' }}
+                </button>
+              </form>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if perms.get('can_manage_appointments') %}
+        <div class="shms-card p-4 mb-4">
+          <h5 class="fw-bold mb-3">Department Appointments</h5>
+          <div class="table-responsive">
+            <table class="table table-sm small mb-0">
+              <thead><tr><th>ID</th><th>Doctor</th><th>Patient</th><th>Date/Time</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                {% for a in dept_appts %}
+                  <tr>
+                    <td>{{ a.appointment_uid }}</td>
+                    <td>Dr. {{ a.doctor.user.full_name }}</td>
+                    <td>{{ a.patient.user.full_name }}</td>
+                    <td>{{ a.appointment_date.strftime('%d %b') }} {{ a.appointment_time.strftime('%I:%M %p') }}</td>
+                    <td>{{ a.status }}</td>
+                    <td>
+                      {% if a.status in ('pending','confirmed') %}
+                        <form method="POST" action="{{ url_for('appointment.cancel', appt_id=a.id) }}">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                          <input type="hidden" name="reason" value="Adjusted by delegated doctor">
+                          <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
+                        </form>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      {% endif %}
+
+      {% if perms.get('can_manage_beds') %}
+        <div class="shms-card p-4 mb-4">
+          <h5 class="fw-bold mb-3">Bed Release Management</h5>
+          <div class="row g-2">
+            {% for b in beds %}
+              <div class="col-md-4">
+                <div class="p-2 rounded border small d-flex justify-content-between align-items-center">
+                  <div><strong>{{ b.bed_number }}</strong> ({{ b.status }})</div>
+                  {% if b.status == 'occupied' %}
+                    <form method="POST">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="action" value="bed_release">
+                      <input type="hidden" name="bed_id" value="{{ b.id }}">
+                      <button type="submit" class="btn btn-outline-primary btn-sm">Release</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      {% if perms.get('can_handle_emergencies') %}
+        <div class="shms-card p-4">
+          <div class="d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold text-danger mb-0">Emergency Dispatch Access</h5>
+            <a href="{{ url_for('emergency.dashboard') }}" class="btn btn-danger btn-sm">Open Emergency Command Dashboard</a>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

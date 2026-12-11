@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Book Appointment | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="shms-card p-4 mb-4">
+        <span class="badge bg-primary-subtle text-primary mb-2">{{ doctor.department.name }}</span>
+        <h3 class="fw-bold mb-1">Dr. {{ doctor.user.full_name }}</h3>
+        <p class="text-primary fw-semibold mb-2">{{ doctor.specialization }}</p>
+        <p class="small text-muted mb-3">{{ doctor.qualification }} &bull; {{ doctor.experience_years }} Years Experience</p>
+        <div class="small d-grid gap-1">
+          <div><strong>Working Days:</strong> {{ doctor.working_days_display() }}</div>
+          <div><strong>Selected Date Hours:</strong> <span id="docHoursLabel">{{ slots_info.working_hours }}</span></div>
+          <div><strong>Lunch Break:</strong> <span id="docLunchLabel">{{ slots_info.lunch_break }}</span></div>
+          <div><strong>Room:</strong> {{ doctor.room_number }} &bull; <strong>Fee:</strong> &#8377;{{ "%.0f"|format(doctor.consultation_fee) }}</div>
+        </div>
+      </div>
+
+      <div class="shms-card p-4">
+        <h6 class="fw-bold mb-2">Slot Legend</h6>
+        <div class="d-flex flex-wrap gap-3 small">
+          <span><span class="legend-dot" style="background:#16a34a;"></span>Available</span>
+          <span><span class="legend-dot" style="background:#dc2626;"></span>Booked</span>
+          <span><span class="legend-dot" style="background:#d97706;"></span>Break</span>
+          <span><span class="legend-dot" style="background:#64748b;"></span>Unavailable</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="shms-card p-4">
+        <h4 class="fw-bold mb-3">Select Date, Time Slot &amp; Treatment</h4>
+        <form method="POST" action="{{ url_for('appointment.book', doctor_id=doctor.id) }}" id="bookingForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="appointment_time" id="selectedTimeInput" required>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">1. Appointment Date</label>
+            <input type="date" name="appointment_date" id="apptDateInput" value="{{ selected_date }}" min="{{ today_str }}" class="form-control" required>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">2. Choose an Available (Green) Time Slot</label>
+            <div id="slotContainer" class="d-flex flex-wrap gap-2 p-3 rounded bg-light border">
+              {% if slots_info.is_working and slots_info.slots %}
+                {% for s in slots_info.slots %}
+                  {% if s.status == 'available' %}
+                    <button type="button" class="slot-pill slot-available slot-btn" data-time="{{ s.time_24 }}" data-label="{{ s.time_label }}">
+                      {{ s.time_label }}
+                    </button>
+                  {% elif s.status == 'booked' %}
+                    <span class="slot-pill slot-booked">{{ s.time_label }}</span>
+                  {% elif s.status == 'break' %}
+                    <span class="slot-pill slot-break">{{ s.time_label }} ({{ s.reason }})</span>
+                  {% else %}
+                    <span class="slot-pill slot-unavailable">{{ s.time_label }}</span>
+                  {% endif %}
+                {% endfor %}
+              {% else %}
+                <span class="text-muted small">{{ slots_info.status_label }} on this date. Please select another working day.</span>
+              {% endif %}
+            </div>
+            <div id="selectedSlotBadge" class="small text-success fw-semibold mt-2 d-none"></div>
+          </div>
+
+          <!-- Treatment Selection Form (appears clearly once slot chosen, or visible below) -->
+          <div id="treatmentSection" class="p-3 rounded border bg-white mb-3">
+            <h6 class="fw-bold text-primary mb-3">3. What type of treatment do you need?</h6>
+            <div class="row g-2 mb-3">
+              {% for t in treatments %}
+                <div class="col-sm-6">
+                  <label class="d-flex align-items-center gap-2 p-2 border rounded small bg-light" style="cursor:pointer;">
+                    <input type="radio" name="treatment_category" value="{{ t }}" class="form-check-input mt-0" required>
+                    <span>{{ t }}</span>
+                  </label>
+                </div>
+              {% endfor %}
+            </div>
+            <div>
+              <label class="form-label fw-semibold small">Brief Description of Your Problem *</label>
+              <textarea name="problem_description" rows="3" class="form-control" placeholder="Describe symptoms, duration, or reason for visit..." required></textarea>
+            </div>
+          </div>
+
+          <div class="d-grid">
+            <button type="submit" id="confirmBookingBtn" class="btn btn-primary btn-lg fw-semibold">
+              Confirm Appointment &amp; Generate Token
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+  const docId = {{ doctor.id }};
+  const dateInput = document.getElementById("apptDateInput");
+  const slotContainer = document.getElementById("slotContainer");
+  const timeInput = document.getElementById("selectedTimeInput");
+  const slotBadge = document.getElementById("selectedSlotBadge");
+  const docHoursLabel = document.getElementById("docHoursLabel");
+  const docLunchLabel = document.getElementById("docLunchLabel");
+
+  function attachSlotClicks() {
+    document.querySelectorAll(".slot-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".slot-btn").forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        timeInput.value = btn.dataset.time;
+        slotBadge.textContent = "Selected Time Slot: " + btn.dataset.label;
+        slotBadge.classList.remove("d-none");
+      });
+    });
+  }
+
+  async function refreshSlots() {
+    if (!dateInput.value) return;
+    const res = await fetch(`/api/doctors/${docId}/slots?date=${encodeURIComponent(dateInput.value)}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    docHoursLabel.textContent = data.working_hours;
+    docLunchLabel.textContent = data.lunch_break;
+    timeInput.value = "";
+    slotBadge.classList.add("d-none");
+
+    if (!data.is_working || !data.slots.length) {
+      slotContainer.innerHTML = `<span class="text-muted small">${data.status_label} on this date. Please select another working day.</span>`;
+      return;
+    }
+
+    slotContainer.innerHTML = data.slots
+      .map((s) => {
+        if (s.status === "available") {
+          return `<button type="button" class="slot-pill slot-available slot-btn" data-time="${s.time_24}" data-label="${s.time_label}">${s.time_label}</button>`;
+        } else if (s.status === "booked") {
+          return `<span class="slot-pill slot-booked">${s.time_label}</span>`;
+        } else if (s.status === "break") {
+          return `<span class="slot-pill slot-break">${s.time_label} (${s.reason})</span>`;
+        }
+        return `<span class="slot-pill slot-unavailable">${s.time_label}</span>`;
+      })
+      .join("");
+    attachSlotClicks();
+  }
+
+  dateInput.addEventListener("change", refreshSlots);
+  attachSlotClicks();
+  setInterval(refreshSlots, 20000);
+
+  // Preselect query param time if available
+  const urlParams = new URLSearchParams(window.location.search);
+  const preTime = urlParams.get("time");
+  if (preTime) {
+    const matchBtn = document.querySelector(`.slot-btn[data-time="${preTime}"]`);
+    if (matchBtn) matchBtn.click();
+  }
+
+  document.getElementById("bookingForm").addEventListener("submit", (e) => {
+    if (!timeInput.value) {
+      e.preventDefault();
+      alert("Please select an available green time slot first.");
+    }
+  });
+</script>
+{% endblock %}

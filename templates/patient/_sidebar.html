@@ -1,0 +1,32 @@
+<div class="dashboard-sidebar shadow-sm">
+  <div class="mb-3 pb-3 border-bottom">
+    <div class="fw-bold text-dark">{{ current_user.full_name }}</div>
+    <div class="small text-muted">{{ current_user.patient_profile.patient_code }}</div>
+    <span class="badge mt-1 {% if current_user.active_membership == 'premium' %}bg-warning text-dark{% else %}bg-primary-subtle text-primary{% endif %}">
+      {{ current_user.active_membership|title }} Member
+    </span>
+  </div>
+  <nav class="nav flex-column">
+    <a class="nav-link {% if request.endpoint == 'patient.dashboard' %}active{% endif %}" href="{{ url_for('patient.dashboard') }}">
+      <i class="bi bi-speedometer2"></i> Dashboard
+    </a>
+    <a class="nav-link" href="{{ url_for('main.find_doctor') }}">
+      <i class="bi bi-search"></i> Find a Doctor
+    </a>
+    <a class="nav-link {% if request.endpoint == 'patient.appointments' %}active{% endif %}" href="{{ url_for('patient.appointments') }}">
+      <i class="bi bi-calendar2-week"></i> My Appointments
+    </a>
+    <a class="nav-link {% if request.endpoint == 'patient.medical_history' %}active{% endif %}" href="{{ url_for('patient.medical_history') }}">
+      <i class="bi bi-file-medical"></i> Medical History &amp; Profile
+    </a>
+    <a class="nav-link {% if request.endpoint == 'patient.billing' %}active{% endif %}" href="{{ url_for('patient.billing') }}">
+      <i class="bi bi-receipt"></i> Billing &amp; Invoices
+    </a>
+    <a class="nav-link {% if request.endpoint == 'patient.membership' %}active{% endif %}" href="{{ url_for('patient.membership') }}">
+      <i class="bi bi-star"></i> Membership Plan
+    </a>
+    <a class="nav-link text-danger" href="{{ url_for('emergency.emergency_page') }}">
+      <i class="bi bi-ambulance"></i> Emergency Help
+    </a>
+  </nav>
+</div>

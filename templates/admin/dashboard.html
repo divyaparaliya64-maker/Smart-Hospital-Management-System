@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | {{ hospital_name }}{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "admin/_sidebar.html" %}
+    <div class="dashboard-content">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h3 class="fw-bold mb-0">Hospital Operations Dashboard</h3>
+          <small class="text-muted">Live KPIs, department analytics, and emergency alerts</small>
+        </div>
+        {% if low_stock_count > 0 %}
+          <a href="{{ url_for('admin.inventory') }}" class="badge bg-warning text-dark text-decoration-none p-2">
+            <i class="bi bi-exclamation-circle me-1"></i>{{ low_stock_count }} Low-Stock Inventory Alerts
+          </a>
+        {% endif %}
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card"><div class="small text-muted">Total Patients</div><div class="fs-3 fw-bold">{{ stats.total_patients }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card stat-success"><div class="small text-muted">Total Doctors</div><div class="fs-3 fw-bold">{{ stats.total_doctors }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card"><div class="small text-muted">Total Appts (Today: {{ stats.todays_appointments }})</div><div class="fs-3 fw-bold">{{ stats.total_appointments }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card stat-danger"><div class="small text-muted">Open Emergencies</div><div class="fs-3 fw-bold">{{ stats.emergency_requests }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card stat-warning"><div class="small text-muted">Pending Appts</div><div class="fs-3 fw-bold">{{ stats.pending_appointments }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card stat-success"><div class="small text-muted">Completed Appts</div><div class="fs-3 fw-bold">{{ stats.completed_appointments }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card stat-danger"><div class="small text-muted">Cancelled / Rejected</div><div class="fs-3 fw-bold">{{ stats.cancelled_appointments }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card stat-success"><div class="small text-muted">Available Beds</div><div class="fs-3 fw-bold">{{ stats.available_beds }} / {{ stats.total_beds }}</div></div></div>
+      </div>
+
+      <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+          <div class="shms-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Department Activity</h5>
+            <canvas id="deptChart" height="170"></canvas>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="shms-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Appointment Status Breakdown</h5>
+            <canvas id="statusChart" height="170"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <div class="shms-card p-4 h-100">
+            <div class="d-flex justify-content-between mb-2">
+              <h5 class="fw-bold mb-0">Recent Appointments</h5>
+              <a href="{{ url_for('admin.appointments') }}" class="small">View All</a>
+            </div>
+            {% for a in recent_appts %}
+              <div class="border-bottom py-2 small d-flex justify-content-between">
+                <div><strong>{{ a.appointment_uid }}</strong> &bull; {{ a.patient.user.full_name }} &rarr; Dr. {{ a.doctor.user.full_name }}</div>
+                <span class="badge bg-primary">{{ a.status }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="shms-card p-4 h-100">
+            <div class="d-flex justify-content-between mb-2">
+              <h5 class="fw-bold text-danger mb-0">Latest Emergency Alerts</h5>
+              <a href="{{ url_for('emergency.dashboard') }}" class="small">Manage</a>
+            </div>
+            {% for e in recent_emergencies %}
+              <div class="border-bottom py-2 small d-flex justify-content-between">
+                <div><strong>{{ e.request_uid }}</strong> &bull; {{ e.emergency_category }} ({{ e.patient_name }})</div>
+                <span class="badge bg-danger">{{ e.status }}</span>
+              </div>
+            {% else %}
+              <p class="text-muted small mb-0">No recent emergency requests.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+  const deptLabels = {{ dept_stats|map(attribute='name')|list|tojson }};
+  const deptAppts = {{ dept_stats|map(attribute='appointments')|list|tojson }};
+  const deptDocs = {{ dept_stats|map(attribute='doctors')|list|tojson }};
+
+  new Chart(document.getElementById("deptChart"), {
+    type: "bar",
+    data: {
+      labels: deptLabels,
+      datasets: [
+        { label: "Appointments", data: deptAppts, backgroundColor: "#0b6efd" },
+        { label: "Doctors", data: deptDocs, backgroundColor: "#38bdf8" }
+      ]
+    },
+    options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+  });
+
+  new Chart(document.getElementById("statusChart"), {
+    type: "doughnut",
+    data: {
+      labels: ["Confirmed", "Pending", "Completed", "Cancelled/Rejected"],
+      datasets: [{
+        data: [{{ stats.confirmed_appointments }}, {{ stats.pending_appointments }}, {{ stats.completed_appointments }}, {{ stats.cancelled_appointments }}],
+        backgroundColor: ["#16a34a", "#f59e0b", "#0b6efd", "#dc2626"]
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+  });
+</script>
+{% endblock %}

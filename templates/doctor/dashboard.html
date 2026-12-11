@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Doctor Dashboard | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "doctor/_sidebar.html" %}
+    <div class="dashboard-content">
+      <div class="shms-card p-4 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+          <h3 class="fw-bold mb-1">Dr. {{ current_user.full_name }}</h3>
+          <p class="text-muted small mb-0">
+            {{ doctor.qualification }} &bull; Room {{ doctor.room_number }} &bull;
+            Today's Hours: <strong>{{ today_slots.working_hours }}</strong> ({{ today_slots.counts.available }} open slots)
+          </p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+          <form method="POST" action="{{ url_for('doctor.attendance') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if not today_attendance or not today_attendance.check_in %}
+              <input type="hidden" name="action" value="check_in">
+              <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-box-arrow-in-right me-1"></i>Check In</button>
+            {% elif not today_attendance.check_out %}
+              <input type="hidden" name="action" value="check_out">
+              <button type="submit" class="btn btn-outline-dark btn-sm"><i class="bi bi-box-arrow-right me-1"></i>Check Out</button>
+            {% else %}
+              <span class="badge bg-secondary py-2 px-3">Checked Out ({{ today_attendance.working_hours }}h)</span>
+            {% endif %}
+          </form>
+          <a href="{{ url_for('doctor.schedule') }}" class="btn btn-outline-primary btn-sm">Manage Schedule</a>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card"><div class="small text-muted">Today's Appts</div><div class="fs-3 fw-bold">{{ stats.today_total }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card stat-warning"><div class="small text-muted">Upcoming</div><div class="fs-3 fw-bold">{{ stats.upcoming }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card stat-success"><div class="small text-muted">Completed</div><div class="fs-3 fw-bold">{{ stats.completed }}</div></div></div>
+        <div class="col-6 col-md-3"><div class="shms-card p-3 stat-card stat-danger"><div class="small text-muted">Cancelled</div><div class="fs-3 fw-bold">{{ stats.cancelled }}</div></div></div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="shms-card p-4 mb-4">
+            <h5 class="fw-bold mb-3">Today's Patient Queue</h5>
+            {% if active_queue %}
+              <div class="d-grid gap-3">
+                {% for a in active_queue %}
+                  <div class="p-3 rounded border bg-light">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <div>
+                        <span class="badge bg-primary me-2">Token #{{ a.token_number }}</span>
+                        <strong>{{ a.patient.user.full_name }}</strong>
+                        <span class="small text-muted">({{ a.appointment_time.strftime('%I:%M %p') }})</span>
+                      </div>
+                      <span class="badge bg-info text-dark">{{ a.queue_status|replace('_',' ')|title }}</span>
+                    </div>
+                    <div class="small text-muted mb-2">{{ a.treatment_category }} &mdash; {{ a.problem_description }}</div>
+                    <div class="d-flex flex-wrap gap-2">
+                      <a href="{{ url_for('doctor.patient_record', patient_id=a.patient_id) }}" class="btn btn-outline-primary btn-sm">Patient Record</a>
+                      <a href="{{ url_for('doctor.prescriptions', patient_id=a.patient_id) }}" class="btn btn-outline-success btn-sm">Write Rx</a>
+                      <form method="POST" action="{{ url_for('doctor.appointment_action', appt_id=a.id) }}" class="d-flex gap-1">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button name="action" value="checked_in" class="btn btn-sm btn-outline-secondary">Check-in</button>
+                        <button name="action" value="in_consultation" class="btn btn-sm btn-warning">In Consult</button>
+                        <button name="action" value="complete" class="btn btn-sm btn-success">Complete</button>
+                      </form>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-muted small mb-0">No active appointments in today's queue.</p>
+            {% endif %}
+          </div>
+
+          <div class="shms-card p-4">
+            <h5 class="fw-bold mb-3">Upcoming Appointments</h5>
+            {% for u in upcoming_appts %}
+              <div class="border-bottom py-2 small d-flex justify-content-between">
+                <div><strong>{{ u.patient.user.full_name }}</strong> &bull; {{ u.treatment_category }}</div>
+                <div class="text-primary">{{ u.appointment_date.strftime('%d %b') }} at {{ u.appointment_time.strftime('%I:%M %p') }} (Token #{{ u.token_number }})</div>
+              </div>
+            {% else %}
+              <p class="text-muted small mb-0">No future appointments scheduled.</p>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="shms-card p-4 mb-4">
+            <h5 class="fw-bold mb-3">Notifications</h5>
+            {% for n in notifications %}
+              <div class="p-2 rounded bg-light border mb-2 small">
+                <div class="fw-semibold">{{ n.title }}</div>
+                <div class="text-muted">{{ n.message }}</div>
+              </div>
+            {% else %}
+              <p class="text-muted small mb-0">No notifications.</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

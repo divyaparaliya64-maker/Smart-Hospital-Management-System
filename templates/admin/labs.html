@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Laboratory Management | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "admin/_sidebar.html" %}
+    <div class="dashboard-content">
+      <h3 class="fw-bold mb-3">Laboratory &amp; Diagnostic Reports</h3>
+      <div class="d-grid gap-3">
+        {% for lab in lab_reports %}
+          <div class="shms-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div>
+                <span class="badge bg-dark me-2">{{ lab.lab_uid }}</span>
+                <strong>{{ lab.test_name }}</strong> ({{ lab.test_category }})
+              </div>
+              <span class="badge bg-info text-dark">{{ lab.status|replace('_',' ')|title }}</span>
+            </div>
+            <div class="small text-muted mb-3">
+              Patient: <strong>{{ lab.patient.user.full_name }}</strong> ({{ lab.patient.patient_code }}) &bull;
+              Booked: {{ lab.booked_date.strftime('%d %b %Y') }}
+            </div>
+            <form method="POST" enctype="multipart/form-data" class="row g-2 align-items-end small">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="lab_id" value="{{ lab.id }}">
+              <div class="col-md-3">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                  {% for st in ['booked','sample_collected','processing','completed'] %}
+                    <option value="{{ st }}" {% if lab.status == st %}selected{% endif %}>{{ st|replace('_',' ')|title }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Result Summary</label>
+                <input type="text" name="result_summary" value="{{ lab.result_summary or '' }}" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">Upload Report (PDF/Img)</label>
+                <input type="file" name="report_file" accept=".pdf,.png,.jpg,.jpeg" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Update</button>
+              </div>
+            </form>
+            {% if lab.report_file_path %}
+              <div class="mt-2 small"><a href="{{ url_for('patient.download_lab_report', lab_id=lab.id) }}" target="_blank">View Uploaded Report</a></div>
+            {% endif %}
+          </div>
+        {% else %}
+          <div class="shms-card p-4 text-center text-muted">No lab tests recorded.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

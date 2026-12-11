@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Subscriptions | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "admin/_sidebar.html" %}
+    <div class="dashboard-content">
+      <h3 class="fw-bold mb-3">Membership &amp; Subscription Management</h3>
+
+      <div class="shms-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Patient Membership Plans</h5>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle small mb-0">
+            <thead><tr><th>Patient</th><th>Code</th><th>Current Plan</th><th>Change Plan</th></tr></thead>
+            <tbody>
+              {% for p in patients %}
+                <tr>
+                  <td class="fw-semibold">{{ p.user.full_name }}</td>
+                  <td>{{ p.patient_code }}</td>
+                  <td><span class="badge {% if p.membership_tier == 'premium' %}bg-warning text-dark{% else %}bg-primary-subtle text-primary{% endif %}">{{ p.membership_tier|title }}</span></td>
+                  <td>
+                    <form method="POST" class="d-flex gap-2">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="patient_id" value="{{ p.id }}">
+                      <select name="plan_name" class="form-select form-select-sm" style="width:130px;">
+                        <option value="free" {% if p.membership_tier == 'free' %}selected{% endif %}>Free</option>
+                        <option value="premium" {% if p.membership_tier == 'premium' %}selected{% endif %}>Premium</option>
+                      </select>
+                      <button type="submit" class="btn btn-primary btn-sm">Update</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="shms-card p-4">
+        <h5 class="fw-bold mb-3">Subscription Log</h5>
+        <div class="table-responsive">
+          <table class="table table-sm small mb-0">
+            <thead><tr><th>User</th><th>Plan</th><th>Fee</th><th>Status</th><th>Reference</th><th>Date</th></tr></thead>
+            <tbody>
+              {% for s in subscriptions %}
+                <tr>
+                  <td>{{ s.user.full_name }}</td>
+                  <td>{{ s.plan_name|title }}</td>
+                  <td>&#8377;{{ "%.0f"|format(s.monthly_fee) }}</td>
+                  <td>{{ s.status }}</td>
+                  <td>{{ s.payment_reference or 'Free' }}</td>
+                  <td>{{ s.started_at.strftime('%d %b %Y') }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

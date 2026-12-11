@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Billing &amp; Discharge | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "admin/_sidebar.html" %}
+    <div class="dashboard-content">
+      <h3 class="fw-bold mb-3">Billing &amp; Discharge Management</h3>
+
+      <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+          <div class="shms-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Create Patient Bill / Invoice</h5>
+            <form method="POST" class="row g-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="create_bill">
+              <div class="col-12">
+                <select name="patient_id" class="form-select form-select-sm" required>
+                  <option value="">Select Patient...</option>
+                  {% for p in patients %}<option value="{{ p.id }}">{{ p.user.full_name }} ({{ p.patient_code }})</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-12"><input type="text" name="description" class="form-control form-control-sm" placeholder="Treatment / Procedure Description *" required></div>
+              <div class="col-6"><input type="number" step="0.01" name="consultation_charge" class="form-control form-control-sm" placeholder="Consult Fee" value="500"></div>
+              <div class="col-6"><input type="number" step="0.01" name="treatment_charge" class="form-control form-control-sm" placeholder="Treatment Charge" value="0"></div>
+              <div class="col-12"><button type="submit" class="btn btn-primary btn-sm">Generate Invoice</button></div>
+            </form>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="shms-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Create Discharge Summary</h5>
+            <form method="POST" class="row g-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="create_discharge">
+              <div class="col-6">
+                <select name="patient_id" class="form-select form-select-sm" required>
+                  <option value="">Patient *</option>
+                  {% for p in patients %}<option value="{{ p.id }}">{{ p.user.full_name }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-6">
+                <select name="doctor_id" class="form-select form-select-sm" required>
+                  <option value="">Doctor *</option>
+                  {% for d in doctors %}<option value="{{ d.id }}">Dr. {{ d.user.full_name }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-6"><input type="date" name="admission_date" value="{{ today_str }}" class="form-control form-control-sm"></div>
+              <div class="col-6"><input type="date" name="discharge_date" value="{{ today_str }}" class="form-control form-control-sm"></div>
+              <div class="col-12"><input type="text" name="diagnosis" class="form-control form-control-sm" placeholder="Final Diagnosis *" required></div>
+              <div class="col-12"><textarea name="treatment_summary" rows="2" class="form-control form-control-sm" placeholder="Treatment summary *" required></textarea></div>
+              <div class="col-12"><button type="submit" class="btn btn-success btn-sm">Save Discharge Summary</button></div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="shms-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">All Invoices</h5>
+        <div class="table-responsive">
+          <table class="table table-sm small align-middle mb-0">
+            <thead><tr><th>Invoice</th><th>Patient</th><th>Description</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              {% for pay in payments %}
+                <tr>
+                  <td class="fw-semibold">{{ pay.invoice_number }}</td>
+                  <td>{{ pay.patient.user.full_name }}</td>
+                  <td>{{ pay.description }}</td>
+                  <td>&#8377;{{ "%.2f"|format(pay.total_amount) }}</td>
+                  <td><span class="badge {% if pay.payment_status == 'paid' %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ pay.payment_status|upper }}</span></td>
+                  <td>
+                    {% if pay.payment_status != 'paid' %}
+                      <form method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="action" value="mark_paid">
+                        <input type="hidden" name="payment_id" value="{{ pay.id }}">
+                        <button type="submit" class="btn btn-outline-success btn-sm">Mark Paid</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="shms-card p-4">
+        <h5 class="fw-bold mb-3">Recent Discharge Summaries</h5>
+        {% for ds in discharges %}
+          <div class="border-bottom py-2 small">
+            <strong>{{ ds.discharge_uid }}</strong> &bull; {{ ds.patient.user.full_name }} (Dr. {{ ds.doctor.user.full_name }}) &mdash; {{ ds.diagnosis }}
+            <div class="text-muted">{{ ds.treatment_summary }}</div>
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No discharge summaries yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

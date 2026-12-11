@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Find a Doctor | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <h1 class="fw-bold mb-1">Find a Doctor</h1>
+  <p class="text-muted mb-4">Search by doctor name, medical specialty, department, available days, or timings.</p>
+
+  <form method="GET" action="{{ url_for('main.find_doctor') }}" class="shms-card p-4 mb-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Name or Specialty</label>
+        <input type="text" name="q" value="{{ filters.q or '' }}" class="form-control" placeholder="e.g. Cardiologist, Priya...">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Department</label>
+        <select name="department_id" class="form-select">
+          <option value="">All Departments</option>
+          {% for d in departments %}
+            <option value="{{ d.id }}" {% if filters.department_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Available Day</label>
+        <select name="day_of_week" class="form-select">
+          <option value="">Any Day</option>
+          {% for idx, day_name in [(0,'Monday'),(1,'Tuesday'),(2,'Wednesday'),(3,'Thursday'),(4,'Friday'),(5,'Saturday'),(6,'Sunday')] %}
+            <option value="{{ idx }}" {% if filters.day_of_week == idx %}selected{% endif %}>{{ day_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Timing</label>
+        <select name="timing" class="form-select">
+          <option value="">Any Time</option>
+          <option value="morning" {% if filters.timing == 'morning' %}selected{% endif %}>Morning</option>
+          <option value="afternoon" {% if filters.timing == 'afternoon' %}selected{% endif %}>Afternoon</option>
+          <option value="evening" {% if filters.timing == 'evening' %}selected{% endif %}>Evening</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search me-1"></i>Search</button>
+        <a href="{{ url_for('main.find_doctor') }}" class="btn btn-outline-secondary">Reset</a>
+      </div>
+    </div>
+  </form>
+
+  <div class="row g-4">
+    {% if doctor_cards %}
+      {% for item in doctor_cards %}
+        {% set doc = item.doctor %}
+        {% set info = item.today_slots %}
+        <div class="col-md-6 col-lg-4">
+          <div class="shms-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <h5 class="fw-bold mb-0">Dr. {{ doc.user.full_name }}</h5>
+                  <span class="text-primary small fw-semibold">{{ doc.specialization }}</span>
+                </div>
+                <span class="badge bg-primary-subtle text-primary">{{ doc.department.name }}</span>
+              </div>
+              <p class="small text-muted mb-2">{{ doc.qualification }} &bull; {{ doc.experience_years }} yrs exp.</p>
+              <p class="small mb-2">{{ doc.bio }}</p>
+              <hr class="my-2">
+              <div class="small mb-1"><strong>Available Days:</strong> {{ doc.working_days_display() }}</div>
+              <div class="small mb-1"><strong>Today's Hours:</strong> {{ info.working_hours }}</div>
+              <div class="small mb-1"><strong>Lunch Break:</strong> {{ info.lunch_break }}</div>
+              <div class="small mb-3">
+                <strong>Room:</strong> {{ doc.room_number }} &bull;
+                <strong>Fee:</strong> &#8377;{{ "%.0f"|format(doc.consultation_fee) }}
+              </div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <span class="badge {% if info.counts.available > 0 %}bg-success{% else %}bg-secondary{% endif %}">
+                {{ info.counts.available }} open today
+              </span>
+              <a href="{{ url_for('appointment.book', doctor_id=doc.id) }}" class="btn btn-primary btn-sm">
+                Book Appointment
+              </a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="col-12">
+        <div class="shms-card p-5 text-center text-muted">
+          No doctors matched your search criteria. Try clearing filters to view all specialists.
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

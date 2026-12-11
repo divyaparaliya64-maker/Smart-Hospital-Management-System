@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Patient Dashboard | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "patient/_sidebar.html" %}
+
+    <div class="dashboard-content">
+      <div class="shms-card p-4 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+          <h3 class="fw-bold mb-1">Welcome, {{ current_user.full_name }}!</h3>
+          <p class="text-muted small mb-0">
+            Patient ID: <strong>{{ patient.patient_code }}</strong> &bull;
+            Blood Group: <strong class="text-danger">{{ patient.blood_group }}</strong> &bull;
+            Plan: <strong class="text-primary">{{ patient.membership_tier|title }}</strong>
+          </p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+          <a href="{{ url_for('main.find_doctor') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Quick Book</a>
+          <a href="{{ url_for('emergency.emergency_page') }}" class="btn btn-danger btn-sm"><i class="bi bi-ambulance me-1"></i>Emergency</a>
+        </div>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="shms-card p-3 stat-card">
+            <div class="small text-muted">Upcoming</div>
+            <div class="fs-3 fw-bold">{{ upcoming|length }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="shms-card p-3 stat-card stat-success">
+            <div class="small text-muted">Past Visits</div>
+            <div class="fs-3 fw-bold">{{ previous|length }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="shms-card p-3 stat-card stat-warning">
+            <div class="small text-muted">Unpaid Bills</div>
+            <div class="fs-3 fw-bold">{{ unpaid_count }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="shms-card p-3 stat-card stat-danger">
+            <div class="small text-muted">Live Queue Token</div>
+            <div class="fs-3 fw-bold">
+              {% if next_appt_queue %}#{{ next_appt_queue.token_number }}{% else %}--{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {% if upcoming and next_appt_queue %}
+        {% set first_appt = upcoming[0] %}
+        <div class="shms-card p-4 mb-4 border-primary bg-white">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+              <span class="badge bg-primary mb-2">Live Queue Status</span>
+              <h5 class="fw-bold mb-1">
+                Token #{{ next_appt_queue.token_number }} &mdash; Dr. {{ first_appt.doctor.user.full_name }} ({{ first_appt.department.name }})
+              </h5>
+              <div class="small text-muted">
+                {{ first_appt.appointment_date.strftime('%d %b %Y') }} at {{ first_appt.appointment_time.strftime('%I:%M %p') }} &bull;
+                Status: <strong class="text-dark">{{ next_appt_queue.queue_status|replace('_',' ')|title }}</strong>
+              </div>
+            </div>
+            <div class="d-flex gap-3 text-center">
+              <div class="px-3 py-2 rounded bg-light border">
+                <div class="small text-muted">Position</div>
+                <div class="fw-bold fs-5">{{ next_appt_queue.queue_position }}</div>
+              </div>
+              <div class="px-3 py-2 rounded bg-light border">
+                <div class="small text-muted">Ahead</div>
+                <div class="fw-bold fs-5">{{ next_appt_queue.patients_ahead }}</div>
+              </div>
+              <div class="px-3 py-2 rounded bg-light border">
+                <div class="small text-muted">Est. Wait</div>
+                <div class="fw-bold fs-5 text-primary">{{ next_appt_queue.estimated_wait_minutes }}m</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <div class="shms-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="fw-bold mb-0">Upcoming Appointments</h5>
+              <a href="{{ url_for('patient.appointments') }}" class="small">View All</a>
+            </div>
+            {% if upcoming %}
+              <div class="list-group list-group-flush">
+                {% for a in upcoming %}
+                  <div class="list-group-item px-0">
+                    <div class="d-flex justify-content-between">
+                      <div>
+                        <div class="fw-semibold">Dr. {{ a.doctor.user.full_name }} <span class="badge bg-light text-dark border">Token #{{ a.token_number }}</span></div>
+                        <div class="small text-muted">{{ a.appointment_uid }} &bull; {{ a.treatment_category }}</div>
+                        <div class="small text-primary">{{ a.appointment_date.strftime('%d %b %Y') }} at {{ a.appointment_time.strftime('%I:%M %p') }}</div>
+                      </div>
+                      <span class="badge bg-success align-self-start">{{ a.status|title }}</span>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-muted small mb-0">No upcoming appointments. <a href="{{ url_for('main.find_doctor') }}">Find a doctor</a> to book one.</p>
+            {% endif %}
+          </div>
+
+          <div class="shms-card p-4">
+            <h5 class="fw-bold mb-3">Quick Doctor Search &amp; Booking</h5>
+            <form action="{{ url_for('main.find_doctor') }}" method="GET" class="d-flex gap-2 mb-3">
+              <input type="text" name="q" class="form-control form-control-sm" placeholder="Search doctor or specialty...">
+              <button type="submit" class="btn btn-primary btn-sm">Search</button>
+            </form>
+            <div class="row g-2">
+              {% for d in doctors[:4] %}
+                <div class="col-sm-6">
+                  <div class="p-2 rounded border bg-light d-flex justify-content-between align-items-center">
+                    <div>
+                      <div class="fw-semibold small">Dr. {{ d.user.full_name }}</div>
+                      <div class="text-muted" style="font-size:0.75rem;">{{ d.department.name }}</div>
+                    </div>
+                    <a href="{{ url_for('appointment.book', doctor_id=d.id) }}" class="btn btn-outline-primary btn-sm">Book</a>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="shms-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="fw-bold mb-0">Recent Notifications</h5>
+              <form method="POST" action="{{ url_for('appointment.mark_all_notifications_read') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-link btn-sm p-0" data-no-spinner="1">Mark all read</button>
+              </form>
+            </div>
+            {% if notifications %}
+              <div class="d-grid gap-2">
+                {% for n in notifications %}
+                  <div class="p-2 rounded border {% if not n.is_read %}bg-primary-subtle border-primary-subtle{% else %}bg-light{% endif %}">
+                    <div class="fw-semibold small">{{ n.title }}</div>
+                    <div class="small text-muted">{{ n.message }}</div>
+                    <div class="text-muted" style="font-size:0.72rem;">{{ n.created_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="text-muted small mb-0">No notifications yet.</p>
+            {% endif %}
+          </div>
+
+          <div class="shms-card p-4">
+            <h5 class="fw-bold mb-2">Previous Appointments</h5>
+            {% if previous %}
+              {% for p in previous %}
+                <div class="border-bottom py-2 small">
+                  <div class="fw-semibold">Dr. {{ p.doctor.user.full_name }} ({{ p.status|title }})</div>
+                  <div class="text-muted">{{ p.appointment_date.strftime('%d %b %Y') }} &bull; {{ p.treatment_category }}</div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <p class="text-muted small mb-0">No past appointments recorded yet.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

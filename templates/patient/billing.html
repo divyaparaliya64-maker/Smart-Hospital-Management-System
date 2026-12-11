@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Billing &amp; Invoices | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "patient/_sidebar.html" %}
+    <div class="dashboard-content">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="fw-bold mb-0">Billing &amp; Payment History</h3>
+        {% if not payment_gateway_enabled %}
+          <span class="badge bg-info text-dark">Simulated Payment Workflow</span>
+        {% endif %}
+      </div>
+
+      <div class="shms-card p-4">
+        <div class="table-responsive">
+          <table class="table align-middle small mb-0">
+            <thead>
+              <tr>
+                <th>Invoice</th>
+                <th>Description</th>
+                <th>Consult</th>
+                <th>Treatment</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for inv in invoices %}
+                <tr>
+                  <td class="fw-semibold">{{ inv.invoice_number }}</td>
+                  <td>{{ inv.description }}</td>
+                  <td>&#8377;{{ "%.2f"|format(inv.consultation_charge) }}</td>
+                  <td>&#8377;{{ "%.2f"|format(inv.treatment_charge) }}</td>
+                  <td class="fw-bold">&#8377;{{ "%.2f"|format(inv.total_amount) }}</td>
+                  <td>
+                    <span class="badge {% if inv.payment_status == 'paid' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                      {{ inv.payment_status|upper }}
+                    </span>
+                  </td>
+                  <td>
+                    {% if inv.payment_status == 'unpaid' %}
+                      <form method="POST" class="d-flex gap-1">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="payment_id" value="{{ inv.id }}">
+                        <select name="payment_method" class="form-select form-select-sm" style="width:120px;">
+                          <option>UPI (Demo)</option>
+                          <option>Card (Demo)</option>
+                          <option>Cash</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary btn-sm">Pay</button>
+                      </form>
+                    {% else %}
+                      <span class="text-muted">{{ inv.payment_method }}</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No invoices generated yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

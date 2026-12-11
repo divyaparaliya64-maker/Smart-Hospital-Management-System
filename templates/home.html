@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Home | {{ hospital_name }}{% endblock %}
+{% block content %}
+<section class="hero-section py-5 mb-5" style="margin-top: -1.5rem;">
+  <div class="container py-3">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill mb-3">
+          <i class="bi bi-clock-history me-1"></i> Open 24/7 &bull; Smart Queue &bull; Digital Health Records
+        </span>
+        <h1 class="display-5 fw-bold text-dark mb-3">
+          Faster Care, Zero Guesswork with <span class="text-primary">Smart Hospital Scheduling</span>
+        </h1>
+        <p class="lead text-muted mb-4">
+          Book confirmed appointments in seconds, track live doctor availability and token queues, access your medical records securely, and reach 24/7 emergency care anytime.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{{ url_for('main.find_doctor') }}" class="btn btn-primary btn-lg px-4">
+            <i class="bi bi-calendar2-check me-2"></i>Book Appointment
+          </a>
+          <a href="{{ url_for('emergency.emergency_page') }}" class="btn btn-danger btn-lg px-4">
+            <i class="bi bi-exclamation-octagon me-2"></i>Emergency Assistance
+          </a>
+          <a href="{{ url_for('main.doctor_availability') }}" class="btn btn-outline-primary btn-lg px-4">
+            <i class="bi bi-grid-3x3-gap me-2"></i>Live Slots
+          </a>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="shms-card p-4">
+          <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-search me-2"></i>Quick Doctor Search</h5>
+          <form action="{{ url_for('main.find_doctor') }}" method="GET" class="row g-3">
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Doctor Name or Specialty</label>
+              <input type="text" name="q" class="form-control" placeholder="e.g. Dentist, Cardiologist, Dr. Priya...">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Department</label>
+              <select name="department_id" class="form-select">
+                <option value="">All Departments</option>
+                {% for dept in departments %}
+                  <option value="{{ dept.id }}">{{ dept.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Available Day</label>
+              <select name="day_of_week" class="form-select">
+                <option value="">Any Day</option>
+                <option value="0">Monday</option>
+                <option value="1">Tuesday</option>
+                <option value="2">Wednesday</option>
+                <option value="3">Thursday</option>
+                <option value="4">Friday</option>
+                <option value="5">Saturday</option>
+                <option value="6">Sunday</option>
+              </select>
+            </div>
+            <div class="col-12 d-grid">
+              <button type="submit" class="btn btn-primary">Search Doctors</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <!-- Departments -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0">Medical Departments</h3>
+    <a href="{{ url_for('main.departments') }}" class="btn btn-outline-primary btn-sm">View All</a>
+  </div>
+  <div class="row g-3 mb-5">
+    {% for dept in departments %}
+      <div class="col-6 col-md-3">
+        <a href="{{ url_for('main.find_doctor', department_id=dept.id) }}" class="text-decoration-none">
+          <div class="shms-card p-3 h-100 text-center">
+            <div class="text-primary fs-3 mb-2"><i class="bi bi-hospital"></i></div>
+            <h6 class="fw-bold text-dark mb-1">{{ dept.name }}</h6>
+            <p class="small text-muted mb-0">{{ dept.floor_location }}</p>
+          </div>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Live Doctor Availability Preview -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h3 class="fw-bold mb-0">Today's Doctor Availability Preview</h3>
+      <small class="text-muted">Live slot calculation from actual working schedules & bookings ({{ today_str }})</small>
+    </div>
+    <a href="{{ url_for('main.doctor_availability') }}" class="btn btn-outline-primary btn-sm">Full Schedule Matrix</a>
+  </div>
+  <div class="row g-3 mb-5">
+    {% for item in doctor_previews %}
+      {% set doc = item.doctor %}
+      {% set info = item.availability %}
+      <div class="col-md-4">
+        <div class="shms-card p-4 h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <div>
+                <h6 class="fw-bold mb-0">Dr. {{ doc.user.full_name }}</h6>
+                <small class="text-primary">{{ doc.specialization }}</small>
+              </div>
+              <span class="badge {% if info.counts.available > 0 %}bg-success{% elif info.is_working %}bg-danger{% else %}bg-secondary{% endif %}">
+                {% if info.counts.available > 0 %}{{ info.counts.available }} Open{% else %}{{ info.status_label }}{% endif %}
+              </span>
+            </div>
+            <p class="small text-muted mb-2"><i class="bi bi-building me-1"></i>{{ doc.department.name }} &bull; Room {{ doc.room_number }}</p>
+            <p class="small mb-2"><strong>Working Days:</strong> {{ doc.working_days_display() }}</p>
+            <p class="small mb-3"><strong>Today's Hours:</strong> {{ info.working_hours }}</p>
+          </div>
+          <a href="{{ url_for('appointment.book', doctor_id=doc.id) }}" class="btn btn-sm btn-outline-primary w-100">
+            View Slots &amp; Book
+          </a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Services Highlight -->
+  <div class="shms-card p-4 p-md-5 mb-5 bg-white">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-4">
+        <h3 class="fw-bold">Why Choose CarePulse SHMS?</h3>
+        <p class="text-muted">Built for 24/7 digital hospital operations with transparent queues, automated 10-minute reminders, and instant emergency response.</p>
+        <a href="{{ url_for('main.services') }}" class="btn btn-primary btn-sm">Explore Services</a>
+      </div>
+      <div class="col-lg-8">
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <div class="p-3 rounded bg-light border h-100">
+              <h6 class="fw-bold"><i class="bi bi-123 text-primary me-2"></i>Live Token &amp; Queue</h6>
+              <p class="small text-muted mb-0">Know your exact token, patients ahead, and real-time waiting estimate.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 rounded bg-light border h-100">
+              <h6 class="fw-bold"><i class="bi bi-bell text-primary me-2"></i>Smart Slot Alerts</h6>
+              <p class="small text-muted mb-0">Automatic 10-minute reminders and earlier-slot notifications when cancellations occur.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 rounded bg-light border h-100">
+              <h6 class="fw-bold"><i class="bi bi-shield-lock text-primary me-2"></i>Private Medical Vault</h6>
+              <p class="small text-muted mb-0">Strict role-based access control &amp; audit logs for prescriptions, labs, and reports.</p>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-3 rounded bg-light border h-100">
+              <h6 class="fw-bold"><i class="bi bi-phone text-primary me-2"></i>Chrome PWA App</h6>
+              <p class="small text-muted mb-0">Install directly from Google Chrome to desktop or mobile with zero app-store hassle.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact Banner -->
+  <div class="shms-card p-4 bg-primary text-white d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+    <div>
+      <h4 class="fw-bold mb-1">Need Assistance or Have Questions?</h4>
+      <p class="mb-0 small">24/7 Helpdesk: {{ hospital_phone }} &bull; Emergency: {{ hospital_emergency_phone }}</p>
+    </div>
+    <a href="{{ url_for('main.contact') }}" class="btn btn-light fw-semibold">Contact Us</a>
+  </div>
+</div>
+{% endblock %}

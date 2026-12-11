@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Medical History &amp; Emergency Profile | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="dashboard-wrapper">
+    {% include "patient/_sidebar.html" %}
+    <div class="dashboard-content">
+      <h3 class="fw-bold mb-3">Medical History &amp; Emergency Profile</h3>
+
+      <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+          <div class="shms-card p-4 h-100">
+            <h5 class="fw-bold text-danger mb-3"><i class="bi bi-heart-pulse me-2"></i>Emergency Medical Profile</h5>
+            <form method="POST" action="{{ url_for('patient.medical_history') }}" class="row g-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="update_emergency_profile">
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Known Allergies</label>
+                <input type="text" name="allergies" value="{{ patient.allergies or '' }}" class="form-control form-control-sm" placeholder="e.g. Penicillin, Peanuts">
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Existing Medical Conditions</label>
+                <input type="text" name="existing_conditions" value="{{ patient.existing_conditions or '' }}" class="form-control form-control-sm" placeholder="e.g. Asthma, Diabetes">
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Current Medications</label>
+                <input type="text" name="current_medications" value="{{ patient.current_medications or '' }}" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Emergency Contact Name</label>
+                <input type="text" name="emergency_contact_name" value="{{ patient.emergency_contact_name or '' }}" class="form-control form-control-sm">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Emergency Phone</label>
+                <input type="text" name="emergency_contact_phone" value="{{ patient.emergency_contact_phone }}" class="form-control form-control-sm" required>
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Important Medical Notes</label>
+                <textarea name="emergency_notes" rows="2" class="form-control form-control-sm">{{ patient.emergency_notes or '' }}</textarea>
+              </div>
+              <div class="col-12 mt-2">
+                <button type="submit" class="btn btn-danger btn-sm">Save Emergency Profile</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="shms-card p-4 mb-4">
+            <h5 class="fw-bold text-primary mb-3"><i class="bi bi-cloud-upload me-2"></i>Upload Medical Report</h5>
+            <form method="POST" action="{{ url_for('patient.medical_history') }}" enctype="multipart/form-data" class="row g-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="upload_report">
+              <div class="col-md-7">
+                <label class="form-label small fw-semibold">Report Title</label>
+                <input type="text" name="record_title" class="form-control form-control-sm" placeholder="e.g. Blood Test / X-Ray" required>
+              </div>
+              <div class="col-md-5">
+                <label class="form-label small fw-semibold">Date</label>
+                <input type="date" name="record_date" value="{{ today_str }}" class="form-control form-control-sm" required>
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Notes / Details</label>
+                <input type="text" name="treatment_details" class="form-control form-control-sm" placeholder="Brief summary">
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">File (PDF, PNG, JPG)</label>
+                <input type="file" name="report_file" accept=".pdf,.png,.jpg,.jpeg" class="form-control form-control-sm" required>
+              </div>
+              <div class="col-12 mt-2">
+                <button type="submit" class="btn btn-primary btn-sm">Upload Securely</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="shms-card p-4">
+            <h6 class="fw-bold mb-2"><i class="bi bi-eyedropper text-primary me-1"></i>Book a Lab Test</h6>
+            <form method="POST" action="{{ url_for('patient.book_lab') }}" class="row g-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="col-md-6">
+                <input type="text" name="test_name" class="form-control form-control-sm" placeholder="Test name (e.g. Lipid Profile)" required>
+              </div>
+              <div class="col-md-3">
+                <select name="test_category" class="form-select form-select-sm">
+                  <option>Pathology</option>
+                  <option>Radiology</option>
+                  <option>Hematology</option>
+                  <option>Cardiology</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <input type="date" name="booked_date" value="{{ today_str }}" min="{{ today_str }}" class="form-control form-control-sm">
+              </div>
+              <div class="col-12">
+                <button type="submit" class="btn btn-outline-primary btn-sm">Book Lab Test</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prescriptions -->
+      <div class="shms-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Digital Prescriptions</h5>
+        {% for rx in prescriptions %}
+          <div class="p-3 rounded bg-light border mb-2 small">
+            <div class="d-flex justify-content-between">
+              <strong>{{ rx.prescription_uid }} &mdash; {{ rx.diagnosis }}</strong>
+              <span class="text-muted">{{ rx.prescribed_date.strftime('%d %b %Y') }}</span>
+            </div>
+            <div>Dr. {{ rx.doctor.user.full_name }}</div>
+            <pre class="mb-1 mt-2 bg-white p-2 rounded border" style="white-space: pre-wrap;">{{ rx.medicines }}</pre>
+            {% if rx.instructions %}<div class="text-muted">Instructions: {{ rx.instructions }}</div>{% endif %}
+            {% if rx.follow_up_date %}<div class="text-primary">Follow-up: {{ rx.follow_up_date.strftime('%d %b %Y') }}</div>{% endif %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No prescriptions recorded yet.</p>
+        {% endfor %}
+      </div>
+
+      <!-- Medical Records & Lab Reports -->
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <div class="shms-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Medical Records &amp; Uploads</h5>
+            {% for r in records %}
+              <div class="border-bottom py-2 small">
+                <div class="fw-semibold">{{ r.record_title }} <span class="text-muted">({{ r.record_date.strftime('%d %b %Y') }})</span></div>
+                <div>{{ r.treatment_details }}</div>
+                {% if r.doctor_notes %}<div class="text-muted">Notes: {{ r.doctor_notes }}</div>{% endif %}
+                {% if r.report_file_path %}
+                  <a href="{{ url_for('patient.download_medical_record', record_id=r.id) }}" target="_blank" class="btn btn-link btn-sm p-0">
+                    <i class="bi bi-file-earmark-arrow-down me-1"></i>View Attached Report
+                  </a>
+                {% endif %}
+              </div>
+            {% else %}
+              <p class="text-muted small mb-0">No medical records yet.</p>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="shms-card p-4 h-100">
+            <h5 class="fw-bold mb-3">Lab Reports &amp; Discharge Summaries</h5>
+            {% for lab in lab_reports %}
+              <div class="border-bottom py-2 small">
+                <div class="d-flex justify-content-between">
+                  <strong>{{ lab.test_name }} ({{ lab.lab_uid }})</strong>
+                  <span class="badge bg-info text-dark">{{ lab.status|replace('_',' ')|title }}</span>
+                </div>
+                {% if lab.result_summary %}<div>{{ lab.result_summary }}</div>{% endif %}
+                {% if lab.report_file_path %}
+                  <a href="{{ url_for('patient.download_lab_report', lab_id=lab.id) }}" target="_blank" class="small">Download Lab Report</a>
+                {% endif %}
+              </div>
+            {% else %}
+              <p class="text-muted small">No lab tests booked yet.</p>
+            {% endfor %}
+
+            {% for ds in discharges %}
+              <div class="p-2 rounded bg-light border mt-2 small">
+                <strong>Discharge {{ ds.discharge_uid }}</strong> ({{ ds.discharge_date.strftime('%d %b %Y') }}) &mdash; {{ ds.diagnosis }}
+                <div class="text-muted">{{ ds.treatment_summary }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

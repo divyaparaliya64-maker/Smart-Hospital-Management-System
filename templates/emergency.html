@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}24/7 Emergency Assistance | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="alert alert-danger d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 shadow-sm mb-4">
+    <div>
+      <h4 class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i>24/7 Emergency Assistance Center</h4>
+      <p class="mb-0 small">Emergency care is available immediately to ALL users (guests, Free &amp; Premium members). Hotline: <strong>{{ hospital_emergency_phone }}</strong></p>
+    </div>
+    <span class="badge bg-light text-danger fs-6 px-3 py-2">{{ available_amb }} Ambulances Ready</span>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="shms-card p-4">
+        <h4 class="fw-bold text-danger mb-3">Submit Emergency Request</h4>
+        <form method="POST" action="{{ url_for('emergency.emergency_page') }}" class="row g-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Patient Name *</label>
+            <input type="text" name="patient_name" class="form-control" value="{{ prefill.name or '' }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Contact Number *</label>
+            <input type="text" name="contact_number" class="form-control" value="{{ prefill.phone or '' }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Emergency Category *</label>
+            <select name="emergency_category" class="form-select" required>
+              <option value="">Select Category...</option>
+              {% for cat in categories %}
+                <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Emergency Family Contact *</label>
+            <input type="text" name="emergency_contact" class="form-control" value="{{ prefill.emergency_contact or '' }}" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold">Current Location / Landmark *</label>
+            <input type="text" name="current_location" class="form-control" value="{{ prefill.address or '' }}" placeholder="Street, Sector, Landmark..." required>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold">Emergency Description *</label>
+            <textarea name="description" rows="3" class="form-control" placeholder="Describe symptoms, injury, or urgent condition..." required></textarea>
+          </div>
+          <div class="col-12">
+            <div class="form-check p-3 rounded bg-light border">
+              <input class="form-check-input ms-0 me-2" type="checkbox" name="request_ambulance" id="reqAmb" value="1">
+              <label class="form-check-label fw-semibold" for="reqAmb">
+                Request Ambulance Dispatch
+              </label>
+              <div class="small text-muted mt-1">
+                {% if external_dispatch_configured %}
+                  External ambulance dispatch service is connected.
+                {% else %}
+                  Uses hospital simulated ambulance tracking workflow until an external dispatch gateway is connected.
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="col-12 d-grid">
+            <button type="submit" class="btn btn-danger btn-lg fw-semibold">
+              <i class="bi bi-send-exclamation me-2"></i>Send Emergency Request Now
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="shms-card p-4 mb-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-truck text-danger me-2"></i>Ambulance Fleet Status</h5>
+        {% if not external_dispatch_configured %}
+          <div class="alert alert-info small py-2">
+            <i class="bi bi-info-circle me-1"></i>Simulated tracking mode active for academic project demo. Confirm real emergency calls via <strong>{{ hospital_emergency_phone }}</strong>.
+          </div>
+        {% endif %}
+        <div class="list-group list-group-flush">
+          {% for amb in ambulances %}
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+              <div>
+                <div class="fw-semibold small">{{ amb.vehicle_number }} &bull; {{ amb.ambulance_type }}</div>
+                <div class="text-muted" style="font-size:0.78rem;">Driver: {{ amb.driver_name }} ({{ amb.driver_phone }})</div>
+                <div class="text-muted" style="font-size:0.78rem;">{{ amb.current_location }}</div>
+              </div>
+              <span class="badge {% if amb.status == 'available' %}bg-success{% elif amb.status == 'dispatched' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                {{ amb.status|title }}
+              </span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="shms-card p-4">
+        <h5 class="fw-bold mb-2">Hospital Emergency Desk</h5>
+        <p class="small text-muted mb-2">{{ hospital_address }}</p>
+        <p class="small mb-1"><strong>24/7 Trauma Gate:</strong> Ground Floor, Gate 1</p>
+        <p class="small mb-0"><strong>Emergency Hotline:</strong> {{ hospital_emergency_phone }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

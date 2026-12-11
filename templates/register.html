@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Patient Registration | {{ hospital_name }}{% endblock %}
+{% block content %}
+<div class="container" style="max-width: 780px;">
+  <div class="shms-card p-4 p-md-5">
+    <h2 class="fw-bold text-primary mb-1"><i class="bi bi-person-plus-fill me-2"></i>Patient Registration</h2>
+    <p class="text-muted small mb-4">Create your secure digital patient profile to book appointments and view records.</p>
+
+    <form method="POST" action="{{ url_for('auth.register') }}" class="row g-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Full Name *</label>
+        <input type="text" name="full_name" class="form-control" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Email Address *</label>
+        <input type="email" name="email" class="form-control" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Mobile Number *</label>
+        <input type="tel" name="phone" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Date of Birth *</label>
+        <input type="date" name="date_of_birth" id="dobInput" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Age *</label>
+        <input type="number" name="age" id="ageInput" min="0" max="125" class="form-control" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Gender *</label>
+        <select name="gender" class="form-select" required>
+          <option value="">Select...</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Blood Group *</label>
+        <select name="blood_group" class="form-select" required>
+          <option value="">Select...</option>
+          {% for bg in ['A+','A-','B+','B-','O+','O-','AB+','AB-'] %}
+            <option value="{{ bg }}">{{ bg }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Emergency Contact Phone *</label>
+        <input type="tel" name="emergency_contact_phone" class="form-control" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Emergency Contact Name</label>
+        <input type="text" name="emergency_contact_name" class="form-control" placeholder="Parent / Spouse / Guardian">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Residential Address *</label>
+        <input type="text" name="address" class="form-control" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Password (min 6 chars) *</label>
+        <input type="password" name="password" minlength="6" class="form-control" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Confirm Password *</label>
+        <input type="password" name="confirm_password" minlength="6" class="form-control" required>
+      </div>
+      <div class="col-12 d-grid mt-3">
+        <button type="submit" class="btn btn-primary btn-lg fw-semibold">Register Patient Account</button>
+      </div>
+    </form>
+
+    <div class="text-center mt-3 small">
+      Already registered? <a href="{{ url_for('auth.login') }}">Sign in here</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+  const dobEl = document.getElementById("dobInput");
+  const ageEl = document.getElementById("ageInput");
+  if (dobEl && ageEl) {
+    dobEl.addEventListener("change", () => {
+      if (!dobEl.value) return;
+      const dob = new Date(dobEl.value);
+      const today = new Date();
+      let age = today.getFullYear() - dob.getFullYear();
+      const m = today.getMonth() - dob.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+      if (age >= 0) ageEl.value = age;
+    });
+  }
+</script>
+{% endblock %}
